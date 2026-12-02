@@ -16,7 +16,8 @@ window.SUNSAM_DOCS = {
 <li><b>Tus propios proveedores de modelos</b>: cualquier API compatible con OpenAI o Anthropic (LM Studio, Ollama, vLLM, OpenRouter…), con el proveedor oficial de Z.ai como opción.</li>
 <li><b>Extensiones MCP en un clic</b>: instala paquetes <code>.mcpb</code> / <code>.dxt</code> como en Claude Desktop, o desde los marketplaces de conectores.</li>
 <li><b>Sunsam Mesh</b>: un router que envía cada petición a un modelo local pequeño o a modelos grandes en otras máquinas de tu red.</li>
-<li><b>Actualizaciones desde GitHub</b> e interfaz en 7 idiomas.</li>
+<li><b>Actualizaciones desde GitHub</b> e interfaz en 8 idiomas.</li>
+<li><b>Tu suscripción de Google</b>: Gemini y los demás modelos de tu plan con el CLI oficial de Antigravity, con tus servidores MCP y tu cuota a la vista.</li>
 </ul>
 <p>Se instala junto a ZCode sin interferir (identidad <code>dev.sunsam.code</code>).</p>`,
       },
@@ -51,6 +52,22 @@ window.SUNSAM_DOCS = {
 <li><b>Z.ai (opcional)</b>: el proveedor oficial con su plan y su consumo.</li>
 </ul>
 <p>Consejo: con modelos locales prioriza una ventana de contexto amplia; un modelo pequeño con mucho contexto suele rendir mejor que uno grande con poco.</p>`,
+      },
+      {
+        id: "google",
+        title: "Proveedor Google (Antigravity)",
+        html: `<p>Usa los modelos de tu <b>suscripción de Google</b> (Gemini y los demás que incluya tu plan) dentro de Sunsam, a través del CLI oficial de Antigravity (<code>agy</code>). Sunsam nunca lee ni guarda tus tokens de Google.</p>
+<h4>Configurarlo</h4>
+<ol><li>Instala el <a href="https://antigravity.google/">CLI de Antigravity</a> (<code>agy</code> 1.5 o posterior).</li>
+<li>Ve a <b>Ajustes → Ajustes de modelos → Añadir proveedor → Google (Antigravity)</b>.</li>
+<li>Si no has iniciado sesión, pulsa <b>Iniciar sesión con Google</b>: se abre Google en el navegador y pegas el código que te muestra.</li>
+<li>La tarjeta de la cuenta muestra tu plan y los modelos que ofrece; pulsa <b>Añadir</b> en cada uno. Aparecen en el selector de modelos del chat con sus niveles de razonamiento.</li></ol>
+<h4>Cómo trabaja</h4>
+<ul><li>Gemini usa las herramientas de Antigravity (archivos, comandos, búsqueda web, subagentes) y cada herramienta aparece como una tarjeta en el chat.</li>
+<li><b>Cada edición o comando te pide permiso en el chat</b>: <i>Permitir una vez</i>, <i>Permitir en esta tarea</i> o <i>Rechazar</i>.</li>
+<li><b>Tus servidores MCP</b>: recibe los servidores MCP que tienes activos en <b>Ajustes → Servidores MCP</b>, además de los plugins instalados en Antigravity. Los que Antigravity ya tiene no se duplican, y quedan fuera los del proyecto, las conexiones que solo Sunsam sabe autenticar (OAuth) y el propio puente de Antigravity. Si cambias la lista, el siguiente mensaje abre una sesión nueva de Antigravity con el historial.</li></ul>
+<h4>Cuota y consumo</h4>
+<p>Con un modelo de Google elegido, el indicador de contexto del chat y la tarjeta de la cuenta muestran cuánto te queda por grupo de modelos (límites semanal y de 5 horas), cuándo se renueva y tus créditos de IA. Se lee en local con <code>agy</code>, sin gastar cuota.</p>`,
       },
       {
         id: "extensions",
@@ -88,21 +105,26 @@ pnpm sunsam:mesh        # inicia la pasarela</pre>
       },
       {
         id: "features",
-        title: "Funciones de la versión 3.15",
+        title: "Novedades de ZCode 4.0",
         html: `<ul>
-<li><b>UI Plugins</b>: plugins con interfaz propia dentro de la app (por ejemplo un flujo con Excalidraw para diagramas).</li>
-<li><b>Control remoto web</b>: sigue y dirige tus tareas desde el navegador del móvil, conectado directamente a tu equipo (ver arriba).</li>
-<li><b>Flujos de trabajo dinámicos</b> y subagentes en segundo plano para tareas largas.</li>
-<li><b>Automatizaciones</b> programadas y tareas para el tiempo libre del equipo.</li>
+<li><b>Herramientas de documentos</b> (Python, LibreOffice, Pandoc, Poppler y qpdf) para que el agente convierta, lea y edite Word, PDF, presentaciones y hojas de cálculo. En Sunsam no se descargan solas: instálalas en <b>Ayuda → Herramientas preinstaladas</b>.</li>
+<li><b>Navegador integrado</b> con modo diseño (inspeccionar y editar elementos, tamaños de dispositivo, exportar a PDF o PNG) y vista previa de HTML local.</li>
+<li><b>Visores integrados</b> de Word, PDF, PowerPoint y Excel, y un editor de imágenes.</li>
+<li><b>Entrada por voz</b>, edición del último mensaje o de los mensajes en cola, y anotaciones sobre texto citado.</li>
+<li><b>Tareas en worktrees de Git</b>, grupos de tareas, proyectos e instrucciones personalizadas.</li>
+<li><b>Idioma de respuesta del agente</b> independiente del de la interfaz, subagentes siempre en segundo plano y recordatorio de presupuesto de tokens.</li>
+<li><b>Conexiones remotas</b> por SSH, WSL y Docker con sincronización de skills, MCP, plugins y ajustes de modelos.</li>
+<li><b>Seguridad</b>: los plugins de proyecto hay que aprobarlos antes de que carguen sus hooks, servidores MCP y skills; reinicio desde un diálogo si una ventana se bloquea.</li>
 </ul>`,
       },
       {
         id: "settings",
         title: "Idioma, tema y actualizaciones",
         html: `<ul>
-<li><b>Idioma</b>: Ajustes → General. Español, English, Português, Français, Русский, 한국어 y 简体中文; «Sistema» sigue el idioma del equipo.</li>
+<li><b>Idioma</b>: Ajustes → General. Español, English, Português, Français, Русский, 한국어, 日本語 y 简体中文; «Sistema» sigue el idioma del equipo.</li>
 <li><b>Tema</b>: Ajustes → Apariencia (claro, oscuro o el del sistema).</li>
 <li><b>Actualizaciones</b>: la app comprueba al iniciar y cada hora las <a href="https://github.com/jhonsu01/SunsamCode/releases">versiones de GitHub</a>; también en <b>Ayuda → Buscar actualizaciones</b>. En Windows y con la AppImage de Linux se instalan con un botón; en macOS descarga el <code>.dmg</code> nuevo.</li>
+<li><b>Herramientas de documentos</b>: <b>Ayuda → Herramientas preinstaladas</b> instala o quita Python, LibreOffice, Pandoc, Poppler y qpdf. Sunsam no las descarga sin que lo pidas.</li>
 </ul>`,
       },
       {
@@ -143,7 +165,8 @@ pnpm sunsam:mesh        # inicia la pasarela</pre>
 <li><b>Your own model providers</b>: any OpenAI- or Anthropic-compatible API (LM Studio, Ollama, vLLM, OpenRouter…), with the official Z.ai provider as an option.</li>
 <li><b>One-click MCP extensions</b>: install <code>.mcpb</code> / <code>.dxt</code> packages as in Claude Desktop, or from connector marketplaces.</li>
 <li><b>Sunsam Mesh</b>: a router that sends each request to a small local model or to larger models on other machines in your network.</li>
-<li><b>Updates from GitHub</b> and an interface in 7 languages.</li>
+<li><b>Updates from GitHub</b> and an interface in 8 languages.</li>
+<li><b>Your Google subscription</b>: Gemini and the other models of your plan through the official Antigravity CLI, with your MCP servers and your quota in view.</li>
 </ul>
 <p>It installs side by side with ZCode (identity <code>dev.sunsam.code</code>).</p>`,
       },
@@ -178,6 +201,22 @@ pnpm sunsam:mesh        # inicia la pasarela</pre>
 <li><b>Z.ai (optional)</b>: the official provider with its plan and usage.</li>
 </ul>
 <p>Tip: with local models prefer a large context window; a small model with a long context often does better than a big one with a short context.</p>`,
+      },
+      {
+        id: "google",
+        title: "Google (Antigravity) provider",
+        html: `<p>Use the models of your <b>Google subscription</b> (Gemini and the others your plan includes) right inside Sunsam, through the official Antigravity CLI (<code>agy</code>). Sunsam never reads or stores your Google tokens.</p>
+<h4>Set it up</h4>
+<ol><li>Install the <a href="https://antigravity.google/">Antigravity CLI</a> (<code>agy</code> 1.5 or newer).</li>
+<li>Go to <b>Settings → Model settings → Add provider → Google (Antigravity)</b>.</li>
+<li>If you are not signed in, click <b>Sign in with Google</b>: Google opens in the browser and you paste the code it shows.</li>
+<li>The account card shows your plan and the models it offers; click <b>Add</b> on each one. They appear in the chat model picker with their reasoning levels.</li></ol>
+<h4>How it works</h4>
+<ul><li>Gemini uses Antigravity's tools (files, commands, web search, subagents) and each tool appears as a card in the chat.</li>
+<li><b>Every edit or command asks for your permission in the chat</b>: <i>Allow once</i>, <i>Allow for this task</i> or <i>Reject</i>.</li>
+<li><b>Your MCP servers</b>: it gets the MCP servers you have enabled in <b>Settings → MCP Servers</b>, in addition to the plugins installed in Antigravity. Servers Antigravity already has are not duplicated; project servers, connections only Sunsam can authenticate (OAuth) and the Antigravity bridge itself are left out. If you change the list, the next message opens a new Antigravity session with the history.</li></ul>
+<h4>Quota and usage</h4>
+<p>With a Google model selected, the chat's context indicator and the account card show how much is left per model group (weekly and 5-hour limits), when it renews and your AI credits. It is read locally with <code>agy</code>, without using quota.</p>`,
       },
       {
         id: "extensions",
@@ -215,21 +254,26 @@ pnpm sunsam:mesh        # starts the gateway</pre>
       },
       {
         id: "features",
-        title: "What's new in 3.15",
+        title: "What's new in ZCode 4.0",
         html: `<ul>
-<li><b>UI Plugins</b>: plugins with their own interface inside the app (for example an Excalidraw flow for diagrams).</li>
-<li><b>Web remote control</b>: follow and steer your tasks from your phone's browser.</li>
-<li><b>Dynamic workflows</b> and background subagents for long tasks.</li>
-<li>Scheduled <b>automations</b> and idle-time tasks.</li>
+<li><b>Document tools</b> (Python, LibreOffice, Pandoc, Poppler and qpdf) so the agent can convert, read and edit Word, PDF, presentations and spreadsheets. In Sunsam they are not downloaded automatically: install them from <b>Help → Preinstalled tools</b>.</li>
+<li><b>Built-in browser</b> with design mode (inspect and edit elements, device sizes, export to PDF or PNG) and local HTML preview.</li>
+<li><b>Built-in viewers</b> for Word, PDF, PowerPoint and Excel, plus an image editor.</li>
+<li><b>Voice input</b>, editing your last or queued message, and annotations on quoted text.</li>
+<li><b>Tasks in Git worktrees</b>, task groups, projects and custom instructions.</li>
+<li><b>Agent reply language</b> independent of the interface, subagents always in the background and a token budget reminder.</li>
+<li><b>Remote connections</b> over SSH, WSL and Docker, with sync of skills, MCP, plugins and model settings.</li>
+<li><b>Safety</b>: project plugins must be trusted before their hooks, MCP servers and skills load; restart from a dialog if a window crashes.</li>
 </ul>`,
       },
       {
         id: "settings",
         title: "Language, theme and updates",
         html: `<ul>
-<li><b>Language</b>: Settings → General. Español, English, Português, Français, Русский, 한국어 and 简体中文; "System" follows the computer.</li>
+<li><b>Language</b>: Settings → General. English, Español, Português, Français, Русский, 한국어, 日本語 and 简体中文; "System" follows the computer.</li>
 <li><b>Theme</b>: Settings → Appearance (light, dark or system).</li>
 <li><b>Updates</b>: the app checks the <a href="https://github.com/jhonsu01/SunsamCode/releases">GitHub releases</a> on launch and every hour, or via <b>Help → Check for updates</b>. On Windows and with the Linux AppImage they install with one click; on macOS download the new <code>.dmg</code>.</li>
+<li><b>Document tools</b>: <b>Help → Preinstalled tools</b> installs or removes Python, LibreOffice, Pandoc, Poppler and qpdf. Sunsam never downloads them unless you ask.</li>
 </ul>`,
       },
       {

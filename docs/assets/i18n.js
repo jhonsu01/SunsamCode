@@ -37,7 +37,7 @@ window.SUNSAM_I18N_EXTRA = {
       "O Sunsam Mesh decide por pedido entre o modelo local e o grande, com descoberta na LAN.",
     "feat.sync.t": "Em dia com o upstream",
     "feat.sync.d":
-      "Um workflow diário incorpora as novas versões de zai-org/ZCode mantendo a camada Sunsam.",
+      "Cada nova versão de zai-org/ZCode é incorporada e testada mantendo a camada Sunsam; hoje, baseado no ZCode 4.0.0.",
     "mesh.lead":
       "Um gateway local compatível com OpenAI e Anthropic. No app, escolher o modelo é escolher a rota: sunsam-auto, sunsam-local ou sunsam-swarm.",
     "mesh.app": "Custom provider → 127.0.0.1:4141",
@@ -101,6 +101,12 @@ window.SUNSAM_I18N_EXTRA = {
     "feat.update.t": "Atualizações pelo GitHub",
     "feat.update.d":
       "O app procura novas versões nos Releases deste projeto e mostra o botão de atualizar.",
+    "feat.google.t": "Sua assinatura do Google",
+    "feat.google.d": "Gemini e os demais modelos do seu plano pelo CLI oficial do Antigravity: veja a cota restante, use seus servidores MCP e aprove edições e comandos no chat.",
+    "feat.remote.t": "Controle remoto pelo celular",
+    "feat.remote.d": "Acompanhe e dirija suas tarefas pelo navegador do celular. O app serve a página e o relay na sua rede, sem servidores externos; fora de casa, com Tailscale.",
+    "feat.zcode.t": "Baseado no ZCode 4.0",
+    "feat.zcode.d": "Navegador integrado com modo design, visualizadores de Word, PDF e Excel, ferramentas de documentos, entrada por voz e interface em 8 idiomas.",
     "ext.title": "Extensões MCP .mcpb e .dxt",
     "ext.lead":
       "Instale conectores MCP empacotados como as Extensões do Claude Desktop, em Configurações → Servidores MCP.",
@@ -160,7 +166,7 @@ window.SUNSAM_I18N_EXTRA = {
       "Sunsam Mesh choisit, requête par requête, entre le modèle local et le grand modèle, avec découverte LAN.",
     "feat.sync.t": "Synchronisé avec l'upstream",
     "feat.sync.d":
-      "Un workflow quotidien fusionne les nouvelles versions de zai-org/ZCode en conservant la couche Sunsam.",
+      "Chaque nouvelle version de zai-org/ZCode est fusionnée et testée en conservant la couche Sunsam ; actuellement basé sur ZCode 4.0.0.",
     "mesh.lead":
       "Une passerelle locale compatible OpenAI et Anthropic. Dans l'app, choisir le modèle revient à choisir la route : sunsam-auto, sunsam-local ou sunsam-swarm.",
     "mesh.app": "Custom provider → 127.0.0.1:4141",
@@ -225,6 +231,12 @@ window.SUNSAM_I18N_EXTRA = {
     "feat.update.t": "Mises à jour depuis GitHub",
     "feat.update.d":
       "L’app cherche les nouvelles versions dans les Releases de ce projet et affiche le bouton de mise à jour.",
+    "feat.google.t": "Votre abonnement Google",
+    "feat.google.d": "Gemini et les autres modèles de votre forfait via le CLI officiel d’Antigravity : quota restant visible, vos serveurs MCP disponibles, et modifications et commandes validées dans le chat.",
+    "feat.remote.t": "Contrôle à distance depuis le téléphone",
+    "feat.remote.d": "Suivez et pilotez vos tâches depuis le navigateur du téléphone. L’app sert la page et le relais sur votre réseau, sans serveur externe ; hors de chez vous, avec Tailscale.",
+    "feat.zcode.t": "Basé sur ZCode 4.0",
+    "feat.zcode.d": "Navigateur intégré avec mode design, visionneuses Word, PDF et Excel, outils de documents, saisie vocale et interface en 8 langues.",
     "ext.title": "Extensions MCP .mcpb et .dxt",
     "ext.lead":
       "Installez des connecteurs MCP empaquetés comme les Extensions de Claude Desktop, dans Paramètres → Serveurs MCP.",
@@ -286,7 +298,7 @@ window.SUNSAM_I18N_EXTRA = {
       "Sunsam Mesh wählt pro Anfrage zwischen lokalem und großem Modell, mit LAN-Erkennung.",
     "feat.sync.t": "Synchron mit Upstream",
     "feat.sync.d":
-      "Ein täglicher Workflow übernimmt neue zai-org/ZCode-Versionen und behält die Sunsam-Schicht.",
+      "Jede neue zai-org/ZCode-Version wird übernommen und getestet, ohne die Sunsam-Schicht zu verlieren; derzeit auf Basis von ZCode 4.0.0.",
     "mesh.lead":
       "Ein lokales, OpenAI- und Anthropic-kompatibles Gateway. In der App bedeutet die Modellwahl die Routenwahl: sunsam-auto, sunsam-local oder sunsam-swarm.",
     "mesh.app": "Custom Provider → 127.0.0.1:4141",
@@ -350,6 +362,12 @@ window.SUNSAM_I18N_EXTRA = {
     "feat.update.t": "Updates von GitHub",
     "feat.update.d":
       "Die App sucht neue Versionen in den Releases dieses Projekts und zeigt die Update-Schaltfläche an.",
+    "feat.google.t": "Dein Google-Abonnement",
+    "feat.google.d": "Gemini und die weiteren Modelle deines Tarifs über die offizielle Antigravity-CLI: verbleibendes Kontingent im Blick, deine MCP-Server nutzbar, Änderungen und Befehle im Chat freigeben.",
+    "feat.remote.t": "Fernsteuerung vom Handy",
+    "feat.remote.d": "Verfolge und steuere deine Aufgaben im Browser des Handys. Die App stellt Seite und Relay in deinem Netz bereit, ohne externe Server; unterwegs mit Tailscale.",
+    "feat.zcode.t": "Basiert auf ZCode 4.0",
+    "feat.zcode.d": "Integrierter Browser mit Designmodus, Viewer für Word, PDF und Excel, Dokumentwerkzeuge, Spracheingabe und eine Oberfläche in 8 Sprachen.",
     "ext.title": "MCP-Erweiterungen: .mcpb und .dxt",
     "ext.lead":
       "Gepackte MCP-Konnektoren wie die Erweiterungen von Claude Desktop installieren, unter Einstellungen → MCP-Server.",
@@ -411,7 +429,7 @@ window.SUNSAM_I18N_EXTRA = {
       "Sunsam Mesh sceglie per ogni richiesta tra il modello locale e quello grande, con scoperta in LAN.",
     "feat.sync.t": "Allineato all'upstream",
     "feat.sync.d":
-      "Un workflow giornaliero integra le nuove versioni di zai-org/ZCode mantenendo lo strato Sunsam.",
+      "Ogni nuova versione di zai-org/ZCode viene integrata e testata mantenendo lo strato Sunsam; oggi basato su ZCode 4.0.0.",
     "mesh.lead":
       "Un gateway locale compatibile con OpenAI e Anthropic. Nell'app scegliere il modello significa scegliere la rotta: sunsam-auto, sunsam-local o sunsam-swarm.",
     "mesh.app": "Custom provider → 127.0.0.1:4141",
@@ -475,6 +493,12 @@ window.SUNSAM_I18N_EXTRA = {
     "feat.update.t": "Aggiornamenti da GitHub",
     "feat.update.d":
       "L’app cerca nuove versioni nelle Release di questo progetto e mostra il pulsante di aggiornamento.",
+    "feat.google.t": "Il tuo abbonamento Google",
+    "feat.google.d": "Gemini e gli altri modelli del piano tramite la CLI ufficiale di Antigravity: quota residua visibile, i tuoi server MCP disponibili e modifiche e comandi approvati nella chat.",
+    "feat.remote.t": "Controllo remoto dal telefono",
+    "feat.remote.d": "Segui e guida le tue attività dal browser del telefono. L’app serve la pagina e il relay nella tua rete, senza server esterni; fuori casa, con Tailscale.",
+    "feat.zcode.t": "Basato su ZCode 4.0",
+    "feat.zcode.d": "Browser integrato con modalità design, visualizzatori di Word, PDF ed Excel, strumenti per documenti, input vocale e interfaccia in 8 lingue.",
     "ext.title": "Estensioni MCP .mcpb e .dxt",
     "ext.lead":
       "Installa connettori MCP pacchettizzati come le Estensioni di Claude Desktop, in Impostazioni → Server MCP.",
@@ -534,7 +558,7 @@ window.SUNSAM_I18N_EXTRA = {
       "Sunsam Mesh がリクエストごとにローカルモデルと大型モデルを選択。LAN 自動検出付き。",
     "feat.sync.t": "upstream と同期",
     "feat.sync.d":
-      "毎日のワークフローが zai-org/ZCode の新バージョンを取り込み、Sunsam 層を保持します。",
+      "zai-org/ZCode の新バージョンごとに Sunsam 層を保ったまま取り込み、テストします。現在は ZCode 4.0.0 ベースです。",
     "mesh.lead":
       "OpenAI / Anthropic 互換のローカルゲートウェイ。アプリでモデルを選ぶことがルートを選ぶことです：sunsam-auto、sunsam-local、sunsam-swarm。",
     "mesh.app": "Custom provider → 127.0.0.1:4141",
@@ -598,6 +622,12 @@ window.SUNSAM_I18N_EXTRA = {
     "feat.update.t": "GitHub からの更新",
     "feat.update.d":
       "このプロジェクトの Releases で新しいバージョンを探し、更新ボタンを表示します。",
+    "feat.google.t": "Google サブスクリプション",
+    "feat.google.d": "Antigravity 公式 CLI で Gemini やプランの他のモデルを利用。残りクォータを確認し、MCP サーバーを使い、編集やコマンドはチャットで承認します。",
+    "feat.remote.t": "スマホからリモート操作",
+    "feat.remote.d": "スマホのブラウザーでタスクを確認・指示できます。ページとリレーはアプリが自分のネットワーク内で提供し、外部サーバーは不要。外出先では Tailscale を使います。",
+    "feat.zcode.t": "ZCode 4.0 ベース",
+    "feat.zcode.d": "デザインモード付き内蔵ブラウザー、Word・PDF・Excel ビューアー、ドキュメントツール、音声入力、8 言語のインターフェース。",
     "ext.title": "MCP 拡張機能：.mcpb と .dxt",
     "ext.lead":
       "設定 → MCP サーバーで、Claude Desktop の拡張機能と同じ形式の MCP コネクターをインストールできます。",
@@ -656,7 +686,7 @@ window.SUNSAM_I18N_EXTRA = {
       "Sunsam Mesh가 요청마다 로컬 모델과 대형 모델 중에서 선택하며, LAN 탐색을 지원합니다.",
     "feat.sync.t": "upstream과 동기화",
     "feat.sync.d":
-      "매일 실행되는 워크플로가 zai-org/ZCode 새 버전을 병합하고 Sunsam 레이어를 유지합니다.",
+      "zai-org/ZCode의 새 버전마다 Sunsam 레이어를 유지한 채 병합하고 테스트합니다. 현재 ZCode 4.0.0 기반입니다.",
     "mesh.lead":
       "OpenAI·Anthropic 호환 로컬 게이트웨이. 앱에서 모델을 고르는 것이 곧 경로 선택입니다: sunsam-auto, sunsam-local, sunsam-swarm.",
     "mesh.app": "Custom provider → 127.0.0.1:4141",
@@ -718,6 +748,12 @@ window.SUNSAM_I18N_EXTRA = {
       "Claude Desktop처럼 패키지된 MCP 커넥터를 버튼이나 파일 끌어다 놓기로 설치합니다.",
     "feat.update.t": "GitHub에서 업데이트",
     "feat.update.d": "앱이 이 프로젝트의 Releases에서 새 버전을 찾아 업데이트 버튼을 표시합니다.",
+    "feat.google.t": "내 Google 구독",
+    "feat.google.d": "Antigravity 공식 CLI로 Gemini와 요금제의 다른 모델을 사용합니다. 남은 할당량을 확인하고, MCP 서버를 쓰고, 편집과 명령은 채팅에서 승인합니다.",
+    "feat.remote.t": "휴대폰으로 원격 제어",
+    "feat.remote.d": "휴대폰 브라우저에서 작업을 확인하고 지시합니다. 앱이 내 네트워크에서 페이지와 릴레이를 제공하므로 외부 서버가 필요 없고, 외부에서는 Tailscale을 사용합니다.",
+    "feat.zcode.t": "ZCode 4.0 기반",
+    "feat.zcode.d": "디자인 모드가 있는 내장 브라우저, Word·PDF·Excel 뷰어, 문서 도구, 음성 입력, 8개 언어 인터페이스.",
     "ext.title": "MCP 확장: .mcpb 및 .dxt",
     "ext.lead": "설정 → MCP 서버에서 Claude Desktop 확장과 같은 형식의 MCP 커넥터를 설치합니다.",
     "ext.c1.t": "끌어다 놓기",

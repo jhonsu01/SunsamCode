@@ -15,7 +15,7 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache--2.0-blue" alt="License" /></a>
 </p>
 
-Sunsam Code は [ZCode](https://github.com/zai-org/ZCode)（Z.ai）のオープンソースのフォークです。独自ブランド、**カスタムモデルプロバイダー**（Z.ai 公式プロバイダーは任意）、**ワンクリックの MCP 拡張機能**、そして各リクエストをローカルの小さなモデルかネットワーク上の別マシンの大きなモデルに振り分ける **Sunsam Mesh** を備えています。
+Sunsam Code は [ZCode](https://github.com/zai-org/ZCode)（Z.ai）のオープンソースのフォークです。独自ブランド、**カスタムモデルプロバイダー**（Z.ai 公式プロバイダーは任意）、**ワンクリックの MCP 拡張機能**、そして各リクエストをローカルの小さなモデルかネットワーク上の別マシンの大きなモデルに振り分ける **Sunsam Mesh** を備えています。 さらに、Antigravity 公式 CLI を通じて **Google サブスクリプション**（Gemini やプランの他のモデル）も使えます。
 
 🌐 **Web サイト:** <https://jhonsu01.github.io/SunsamCode/> · 📖 **ドキュメント:** <https://jhonsu01.github.io/SunsamCode/documentation.html>
 
@@ -42,6 +42,10 @@ Sunsam Code は [ZCode](https://github.com/zai-org/ZCode)（Z.ai）のオープ�
 - **Google の使用量をひと目で**：Google（Antigravity）のモデルを選ぶと、チャットのコンテキストポップオーバーとモデル設定の Google アカウントカードに、モデルグループごとのプランの残り（週間と 5 時間の上限）、更新日時、AI クレジットが表示されます。Antigravity CLI からローカルに読み取るため、クォータは消費しません。Google モデルのキャッシュヒット率の表示も修正しました。
 - **新しいプロバイダー：Google（Antigravity）**：公式 Antigravity CLI（`agy`）を通じて、Google サブスクリプションのモデル（Gemini とプランに含まれるその他のモデル）を Sunsam 内で直接使えます。モデル設定 → プロバイダーを追加 → Google（Antigravity）から追加し、Google でサインインするとプランとアカウントで使えるモデルが表示されます。Gemini は Antigravity のツール（ファイル、コマンド、Web 検索、Antigravity プラグイン）で作業し、編集や実行の前にチャットで許可を求めます。
 - **ZCode 4.0.0 ベース**：エージェントが Word・PDF・スプレッドシートを扱えるようにするプリインストール文書ツール（Python、LibreOffice、Pandoc、Poppler、qpdf）、エージェントの応答言語の設定、サブエージェントを常にバックグラウンドで実行するオプション、トークン予算のリマインダー、読み込み前に信頼が必要なプロジェクトプラグイン、ウィンドウクラッシュ後の再起動、会話共有時のより詳しいエラー。Sunsam では文書ツールは自動でダウンロードされません。ヘルプ → プリインストールツールからインストールしてください。
+
+<details>
+<summary>以前のバージョン</summary>
+
 - **ZCode 3.18.2 ベース**: 内蔵ブラウザーのデザインモード（ページ要素の検査と編集、デバイスプリセット、PDF・PNG への書き出し、最近の訪問）、音声入力、管理された Git worktree でのタスク、最後のメッセージやキュー内メッセージの編集、引用テキストへの注釈、権限とログを備えた拡張機能、共有会話の管理、アーカイブ済みセッションの完全削除、設定の検索、破損した資格情報ストアの復旧。ZCode が日本語・ロシア語・韓国語を公式にサポートし、Sunsam はスペイン語・ポルトガル語・フランス語を維持して残りを補完します。
 - **ZCode 3.17.2 ベース**: 内蔵ブラウザーでのローカル HTML プレビュー、対処手順付きの MCP エラー、下書きセッションでの MCP UI アプリ、Windows タスクバーの未読バッジなどの修正。
 - **ZCode 3.17.1 ベース**: リモート端末へのデータ同期（スキル、MCP、プラグイン、モデル設定）、バックグラウンドで接続を続ける SSH・WSL・Docker の新しいリモート接続ウィザード、プロジェクト管理、Word・PDF・PowerPoint・Excel の内蔵ビューア、画像エディタ、タスクグループ、カスタム指示、ツール検索。スマホからの遠隔操作は新しいペアリング方式に対応し、Z.ai アカウントなしで引き続き自分のネットワーク内だけで動作します。UI 全体が Sunsam の各言語に翻訳されています。
@@ -53,18 +57,22 @@ Sunsam Code は [ZCode](https://github.com/zai-org/ZCode)（Z.ai）のオープ�
 - **製品ドキュメント**を 9 言語で用意し、_Help → Product docs_ から開けます。
 - **Report an issue** と **Request a feature** は、バージョンと OS が入力済みの GitHub issue フォームを開きます。
 
+</details>
+
 ## ZCode との違い
 
 | | ZCode | Sunsam Code |
 | --- | --- | --- |
 | ブランド | ZCode | アプリ、インストーラー、メニュー、トレイに Sunsam のアニメーションロゴと名前 |
 | モデル | 組み込みプロバイダー（Z.ai、Start Plan）+ カスタム | **カスタムプロバイダー**（LM Studio、Ollama、vLLM、Sunsam Mesh…）+ 任意の Z.ai |
+| Google サブスクリプション | — | **Google (Antigravity)**：プランの Gemini を MCP サーバーとクォータ表示付きで利用 |
 | モデルのルーティング | 手動 | **Sunsam Mesh**：`sunsam-auto` がローカルと大きなモデルを選択 |
 | インストール ID | `dev.zcode.app` | `dev.sunsam.code`：ZCode と共存可能 |
 | MCP 拡張機能 | サーバーを手動で追加 | ボタン、ドラッグ、マーケットプレイスから **`.mcpb` / `.dxt` をインストール** |
 | アプリの更新 | Z.ai のサーバー | このリポジトリの **GitHub Releases** |
+| スマホからの操作 | Z.ai アカウントで Z.ai のリレー | **アプリが自分のネットワークで提供**（Wi-Fi または Tailscale）、アカウント不要 |
 | ヘルプメニュー | Z.ai のドキュメントとフォーム | **独自ドキュメント**と **GitHub issues** |
-| 言語 | 中文, English | + Español, Português, Français, Русский, 한국어 |
+| 言語 | 中文, English, 日本語, Русский, 한국어 | + Español, Português, Français |
 | ツールのスキーマ | そのまま送信 | Z.ai/GLM API が受け付ける形式に変換（エラー `[1210]` を回避） |
 
 ## MCP 拡張機能（`.mcpb` / `.dxt`）とマーケットプレイス
@@ -77,6 +85,16 @@ Sunsam Code は Claude Desktop の _Extensions_ と同じ [MCP Bundle](https://g
 4. **Restart now** をクリックすると、エージェントが拡張機能を読み込みます。
 
 同じパッケージを再度アップロードすると設定を保ったまま**更新**されます。Node.js が無い環境では Sunsam Code 同梱の Node を使います。**Settings → MCP Servers → Marketplaces** の [Sunsam マーケットプレイス](https://github.com/jhonsu01/marketplace-SunsamCode) から、既製のコネクター（FilmCraft、PhotoCraft、WordCraft、PdfCraft、DesignCraft、Audacity…）をワンクリックでインストールでき、新版があると **Update** が表示されます。
+
+## Google（Antigravity）プロバイダー
+
+Antigravity 公式 CLI（`agy`）を通じて、Google サブスクリプションのモデルを Sunsam で使えます。Sunsam が Google のトークンを読み取ったり保存したりすることはありません。
+
+1. [Antigravity CLI](https://antigravity.google/)（`agy` 1.5 以降）をインストールします。
+2. **Settings → モデル設定 → プロバイダーを追加 → Google (Antigravity)** を開き、必要なら Google でサインインします。
+3. アカウントのモデルで **Add** をクリックすると、チャットのモデル選択に表示されます。
+
+Gemini は Antigravity のツールを使い、編集や実行の前に**チャットで許可を求めます**。Sunsam で有効にしている MCP サーバーも使え（Antigravity に既にあるプラグインは重複しません）、チャットのコンテキスト表示に残りクォータと更新日時が出ます。詳しくは[ドキュメント](https://jhonsu01.github.io/SunsamCode/documentation.html#google)をご覧ください。
 
 ## Sunsam Mesh：マシン間の P2P ルーター
 

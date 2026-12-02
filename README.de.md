@@ -15,7 +15,7 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache--2.0-blue" alt="License" /></a>
 </p>
 
-Sunsam Code ist ein Open-Source-Fork von [ZCode](https://github.com/zai-org/ZCode) (Z.ai) mit eigener Marke, **eigenen Modellanbietern** (der offizielle Z.ai-Anbieter bleibt optional), **MCP-Erweiterungen per Klick** und **Sunsam Mesh**, einem Router, der jede Anfrage an ein kleines lokales Modell oder an große Modelle auf anderen Rechnern im Netz schickt.
+Sunsam Code ist ein Open-Source-Fork von [ZCode](https://github.com/zai-org/ZCode) (Z.ai) mit eigener Marke, **eigenen Modellanbietern** (der offizielle Z.ai-Anbieter bleibt optional), **MCP-Erweiterungen per Klick** und **Sunsam Mesh**, einem Router, der jede Anfrage an ein kleines lokales Modell oder an große Modelle auf anderen Rechnern im Netz schickt. Außerdem nutzt es dein **Google-Abonnement** (Gemini und die weiteren Modelle deines Tarifs) über die offizielle Antigravity-CLI.
 
 🌐 **Website:** <https://jhonsu01.github.io/SunsamCode/> · 📖 **Dokumentation:** <https://jhonsu01.github.io/SunsamCode/documentation.html>
 
@@ -42,6 +42,10 @@ Die App **aktualisiert sich selbst** aus diesen Releases: unter Windows und mit 
 - **Google-Nutzung auf einen Blick**: Ist ein Google-(Antigravity-)Modell ausgewählt, zeigen das Kontext-Popover im Chat und die Google-Kontokarte in den Modelleinstellungen, wie viel von deinem Tarif pro Modellgruppe übrig ist (Wochen- und 5-Stunden-Limit), wann er sich erneuert und deine KI-Credits. Lokal über die Antigravity-CLI gelesen, ohne Kontingent zu verbrauchen. Behebt außerdem die Cache-Trefferquote der Google-Modelle.
 - **Neuer Anbieter: Google (Antigravity)**: Nutze die Modelle deines Google-Abos (Gemini und die weiteren deines Tarifs) direkt in Sunsam, über die offizielle Antigravity-CLI (`agy`). Hinzufügen unter Modelleinstellungen → Anbieter hinzufügen → Google (Antigravity): Mit Google anmelden, dann siehst du deinen Tarif und die Modelle deines Kontos. Gemini arbeitet mit den Antigravity-Werkzeugen (Dateien, Befehle, Websuche, deine Antigravity-Plugins) und fragt im Chat um Erlaubnis, bevor es etwas bearbeitet oder ausführt.
 - **Basiert auf ZCode 4.0.0**: vorinstallierte Dokumentwerkzeuge (Python, LibreOffice, Pandoc, Poppler und qpdf), damit der Agent mit Word, PDF und Tabellen arbeiten kann, Einstellung für die Antwortsprache des Agenten, Option, Subagenten immer im Hintergrund auszuführen, Token-Budget-Erinnerung, Projekt-Plugins, die vor dem Laden freigegeben werden müssen, Neustart nach einem Fensterabsturz und genauere Fehler beim Teilen von Unterhaltungen. In Sunsam werden die Dokumentwerkzeuge nicht automatisch heruntergeladen: Installiere sie über Hilfe → Vorinstallierte Werkzeuge.
+
+<details>
+<summary>Frühere Versionen</summary>
+
 - **Basiert auf ZCode 3.18.2**: Designmodus im integrierten Browser (Seitenelemente prüfen und bearbeiten, Gerätevorlagen, Export als PDF oder PNG, zuletzt besuchte Seiten), Spracheingabe, Aufgaben in verwalteten Git-Worktrees, Bearbeiten der letzten oder wartenden Nachricht, Anmerkungen zu zitiertem Text, Erweiterungen mit Berechtigungen und Protokollen, Verwaltung geteilter Unterhaltungen, endgültiges Löschen archivierter Sitzungen, Suche in den Einstellungen und Wiederherstellung eines beschädigten Anmeldedatenspeichers. ZCode liefert jetzt offiziell Japanisch, Russisch und Koreanisch; Sunsam behält Spanisch, Portugiesisch und Französisch bei und ergänzt den Rest.
 - **Basiert auf ZCode 3.17.2**: lokale HTML-Vorschau im integrierten Browser, MCP-Fehler mit Lösungsschritten, MCP-UI-Apps in Entwurfssitzungen, Ungelesen-Zähler in der Windows-Taskleiste und weitere Korrekturen.
 - **Basiert auf ZCode 3.17.1**: Datensynchronisierung mit Remote-Geräten (Skills, MCP, Plugins und Modelleinstellungen), ein neuer Assistent für SSH-, WSL- und Docker-Verbindungen, der im Hintergrund weiterverbindet, Projektverwaltung, integrierte Viewer für Word, PDF, PowerPoint und Excel, ein Bildeditor, Aufgabengruppen, eigene Anweisungen und Tool-Suche. Die Handy-Fernsteuerung wurde an das neue Kopplungsprotokoll angepasst und läuft weiterhin nur in Ihrem Netz, ohne Z.ai-Konto. Die gesamte Oberfläche ist in die Sunsam-Sprachen übersetzt.
@@ -53,18 +57,22 @@ Die App **aktualisiert sich selbst** aus diesen Releases: unter Windows und mit 
 - **Produktdokumentation** in 9 Sprachen, über _Help → Product docs_.
 - **Report an issue** und **Request a feature** öffnen GitHub-Issue-Formulare mit vorausgefüllter Version und System.
 
+</details>
+
 ## Was sich gegenüber ZCode ändert
 
 | | ZCode | Sunsam Code |
 | --- | --- | --- |
 | Marke | ZCode | Animiertes Sunsam-Logo und -Name in App, Installern, Menüs und Tray |
 | Modelle | Integrierte Anbieter (Z.ai, Start Plan) + Benutzerdefiniert | **Eigene Anbieter** (LM Studio, Ollama, vLLM, Sunsam Mesh…) + optional Z.ai |
+| Google-Abonnement | — | **Google (Antigravity)**: Gemini mit deinem Tarif, deinen MCP-Servern und deinem Kontingent im Blick |
 | Modell-Routing | Manuell | **Sunsam Mesh**: `sunsam-auto` wählt zwischen lokalem und großem Modell |
 | Installationsidentität | `dev.zcode.app` | `dev.sunsam.code`: parallel zu ZCode installierbar |
 | MCP-Erweiterungen | Server von Hand hinzufügen | **`.mcpb` / `.dxt` installieren** per Klick, Drag & Drop oder aus Marketplaces |
 | Updates | Z.ai-Server | **GitHub Releases** dieses Repositorys |
+| Fernsteuerung per Handy | Z.ai-Relay mit Z.ai-Konto | **Von der App im eigenen Netz bereitgestellt** (WLAN oder Tailscale), ohne Konto |
 | Hilfe-Menü | Z.ai-Dokumentation und -Formulare | **Eigene Dokumentation** und **GitHub-Issues** |
-| Sprachen | 中文, English | + Español, Português, Français, Русский, 한국어 |
+| Sprachen | 中文, English, 日本語, Русский, 한국어 | + Español, Português, Français |
 | Tool-Schemas | Unverändert gesendet | An die Z.ai/GLM-API angepasst (vermeidet Fehler `[1210]`) |
 
 ## MCP-Erweiterungen (`.mcpb` / `.dxt`) und Marketplaces
@@ -77,6 +85,16 @@ Sunsam Code installiert Erweiterungen im Format [MCP Bundle](https://github.com/
 4. **Restart now** klicken, damit der Agent die Erweiterung lädt.
 
 Dasselbe Paket erneut hochladen **aktualisiert** es und behält die Einstellungen; ohne Node.js wird das mitgelieferte verwendet. Unter **Settings → MCP Servers → Marketplaces** installiert der [Sunsam-Marketplace](https://github.com/jhonsu01/marketplace-SunsamCode) fertige Connectors (FilmCraft, PhotoCraft, WordCraft, PdfCraft, DesignCraft, Audacity…) per Klick und zeigt **Update**, sobald eine neue Version erscheint.
+
+## Google-Anbieter (Antigravity)
+
+Nutze die Modelle deines Google-Abonnements in Sunsam, über die offizielle Antigravity-CLI (`agy`). Sunsam liest oder speichert deine Google-Tokens nie.
+
+1. Installiere die [Antigravity-CLI](https://antigravity.google/) (`agy` 1.5 oder neuer).
+2. Öffne **Settings → Model settings → Add provider → Google (Antigravity)** und melde dich bei Bedarf mit Google an.
+3. Klicke bei den Modellen deines Kontos auf **Add**; sie erscheinen in der Modellauswahl des Chats.
+
+Gemini nutzt die Werkzeuge von Antigravity und **fragt im Chat um Erlaubnis**, bevor es etwas ändert oder ausführt. Es erhält auch die in Sunsam aktivierten MCP-Server (ohne die Plugins, die Antigravity schon hat, doppelt zu laden), und die Kontextanzeige im Chat zeigt das verbleibende Kontingent und wann es sich erneuert. Mehr in der [Dokumentation](https://jhonsu01.github.io/SunsamCode/documentation.html#google).
 
 ## Sunsam Mesh: P2P-Router zwischen Rechnern
 

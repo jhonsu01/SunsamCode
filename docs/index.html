@@ -838,8 +838,8 @@
               </div>
               <h3 data-i18n="feat.sync.t">Al día con upstream</h3>
               <p data-i18n="feat.sync.d">
-                Un workflow diario fusiona las versiones nuevas de zai-org/ZCode conservando la capa
-                Sunsam.
+                Cada versión nueva de zai-org/ZCode se fusiona y se prueba conservando la capa Sunsam;
+                hoy, basado en ZCode 4.0.0.
               </p>
             </div>
             <div class="card">
@@ -886,6 +886,69 @@
               <p data-i18n="feat.update.d">
                 La app busca versiones nuevas en los Releases de este proyecto y muestra el botón de
                 actualizar.
+              </p>
+            </div>
+            <div class="card">
+              <div class="icon">
+                <svg
+                  width="20"
+                  height="20"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" />
+                </svg>
+              </div>
+              <h3 data-i18n="feat.google.t">Tu suscripción de Google</h3>
+              <p data-i18n="feat.google.d">
+                Gemini y los demás modelos de tu plan con el CLI oficial de Antigravity: ves la cuota que te queda, usa tus servidores MCP y pide permiso en el chat antes de editar o ejecutar.
+              </p>
+            </div>
+            <div class="card">
+              <div class="icon">
+                <svg
+                  width="20"
+                  height="20"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <rect x="7" y="2" width="10" height="20" rx="2" /><path d="M11 18h2" />
+                </svg>
+              </div>
+              <h3 data-i18n="feat.remote.t">Control remoto desde el móvil</h3>
+              <p data-i18n="feat.remote.d">
+                Sigue y dirige tus tareas desde el navegador del teléfono. La app sirve la página y el relay en tu red, sin servidores externos; fuera de casa, con Tailscale.
+              </p>
+            </div>
+            <div class="card">
+              <div class="icon">
+                <svg
+                  width="20"
+                  height="20"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M4 6h16M4 12h16M4 18h10" />
+                </svg>
+              </div>
+              <h3 data-i18n="feat.zcode.t">Basado en ZCode 4.0</h3>
+              <p data-i18n="feat.zcode.d">
+                Navegador integrado con modo diseño, visores de Word, PDF y Excel, herramientas de documentos, entrada por voz e interfaz en 8 idiomas.
               </p>
             </div>
           </div>
@@ -1206,7 +1269,7 @@ pnpm sunsam:mesh</pre
               "Sunsam Mesh picks between the local and the large model per request, with LAN discovery.",
             "feat.sync.t": "In sync with upstream",
             "feat.sync.d":
-              "A daily workflow merges new zai-org/ZCode releases while keeping the Sunsam layer.",
+              "Each new zai-org/ZCode release is merged and tested while keeping the Sunsam layer; currently based on ZCode 4.0.0.",
             "mesh.lead":
               "A local OpenAI- and Anthropic-compatible gateway. Choosing the model in the app is choosing the route: sunsam-auto, sunsam-local or sunsam-swarm.",
             "mesh.app": "Custom provider → 127.0.0.1:4141",
@@ -1271,6 +1334,12 @@ pnpm sunsam:mesh</pre
             "feat.update.t": "Updates from GitHub",
             "feat.update.d":
               "The app looks for new versions in this project's Releases and shows the update button.",
+            "feat.google.t": "Your Google subscription",
+            "feat.google.d": "Gemini and the other models of your plan through the official Antigravity CLI: see your remaining quota, use your MCP servers, and approve edits and commands in the chat.",
+            "feat.remote.t": "Remote control from your phone",
+            "feat.remote.d": "Follow and steer your tasks from your phone's browser. The app serves the page and the relay on your network, with no external servers; away from home, use Tailscale.",
+            "feat.zcode.t": "Based on ZCode 4.0",
+            "feat.zcode.d": "Built-in browser with design mode, Word, PDF and Excel viewers, document tools, voice input and an interface in 8 languages.",
             "ext.title": "MCP extensions: .mcpb and .dxt",
             "ext.lead":
               "Install packaged MCP connectors just like Claude Desktop Extensions, under Settings → MCP servers.",
@@ -1328,7 +1397,7 @@ pnpm sunsam:mesh</pre
             "feat.mesh.t": "P2P 路由",
             "feat.mesh.d": "Sunsam Mesh 按请求在本地模型与大模型之间选择，并支持局域网发现。",
             "feat.sync.t": "与上游同步",
-            "feat.sync.d": "每日工作流合并 zai-org/ZCode 的新版本，同时保留 Sunsam 定制层。",
+            "feat.sync.d": "每个 zai-org/ZCode 新版本都会在保留 Sunsam 定制层的前提下合并并测试；当前基于 ZCode 4.0.0。",
             "mesh.lead":
               "本地的 OpenAI 与 Anthropic 兼容网关。在应用里选择模型就是选择路由：sunsam-auto、sunsam-local 或 sunsam-swarm。",
             "mesh.app": "自定义供应商 → 127.0.0.1:4141",
@@ -1389,6 +1458,12 @@ pnpm sunsam:mesh</pre
             "feat.ext.d": "像 Claude Desktop 一样安装打包的 MCP 连接器：点击按钮或直接拖放文件。",
             "feat.update.t": "从 GitHub 更新",
             "feat.update.d": "应用会在本项目的 Releases 中查找新版本，并显示更新按钮。",
+            "feat.google.t": "你的 Google 订阅",
+            "feat.google.d": "通过 Antigravity 官方 CLI 使用 Gemini 及套餐中的其他模型：查看剩余额度、使用你的 MCP 服务器，并在对话中批准编辑和命令。",
+            "feat.remote.t": "手机远程控制",
+            "feat.remote.d": "在手机浏览器中跟进和指挥任务。应用在你的网络中提供页面和中继，无需外部服务器；在外面时可使用 Tailscale。",
+            "feat.zcode.t": "基于 ZCode 4.0",
+            "feat.zcode.d": "带设计模式的内置浏览器、Word/PDF/Excel 查看器、文档工具、语音输入，界面支持 8 种语言。",
             "ext.title": "MCP 扩展：.mcpb 与 .dxt",
             "ext.lead":
               "在“设置 → MCP 服务器”中安装打包的 MCP 连接器，与 Claude Desktop 的扩展相同。",

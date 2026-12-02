@@ -15,7 +15,7 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache--2.0-blue" alt="License" /></a>
 </p>
 
-Sunsam Code 是 [ZCode](https://github.com/zai-org/ZCode)（Z.ai）的开源分支，拥有自己的品牌、**自定义模型供应商**（Z.ai 官方供应商仍可选）、**一键安装的 MCP 扩展**，以及 **Sunsam Mesh**——把每个请求分配给本地小模型或局域网中其他机器上大模型的路由器。
+Sunsam Code 是 [ZCode](https://github.com/zai-org/ZCode)（Z.ai）的开源分支，拥有自己的品牌、**自定义模型供应商**（Z.ai 官方供应商仍可选）、**一键安装的 MCP 扩展**，以及 **Sunsam Mesh**——把每个请求分配给本地小模型或局域网中其他机器上大模型的路由器。 它还可以通过 Antigravity 官方 CLI 使用你的 **Google 订阅**（Gemini 及套餐中的其他模型）。
 
 🌐 **官网:** <https://jhonsu01.github.io/SunsamCode/> · 📖 **文档:** <https://jhonsu01.github.io/SunsamCode/documentation.html>
 
@@ -42,6 +42,10 @@ Sunsam Code 是 [ZCode](https://github.com/zai-org/ZCode)（Z.ai）的开源分�
 - **Google 用量一目了然**：选择 Google（Antigravity）模型后，对话中的上下文弹窗和 模型设置 中的 Google 账号卡片会显示每个模型组的套餐剩余量（每周和 5 小时限额）、重置时间以及 AI 积分。数据通过 Antigravity CLI 在本地读取，不消耗额度。同时修复了 Google 模型的缓存命中率显示。
 - **新供应商：Google（Antigravity）**：通过官方 Antigravity CLI（`agy`）在 Sunsam 中直接使用你的 Google 订阅模型（Gemini 以及你的套餐包含的其他模型）。在 模型设置 → 添加供应商 → Google（Antigravity） 中添加，使用 Google 登录后即可看到你的套餐和账号提供的模型。Gemini 使用 Antigravity 自带的工具（文件、命令、网页搜索、你的 Antigravity 插件），在编辑或执行任何操作前会在对话中请求你的许可。
 - **基于 ZCode 4.0.0**：预装文档工具（Python、LibreOffice、Pandoc、Poppler、qpdf），让智能体处理 Word、PDF 和电子表格；智能体回复语言设置；子智能体始终后台运行的选项；token 预算提醒；需先信任才会加载的项目插件；窗口崩溃后重启；分享会话时更详细的错误。在 Sunsam 中文档工具不会自动下载：请从 帮助 → 预装工具 安装。
+
+<details>
+<summary>更早的版本</summary>
+
 - **基于 ZCode 3.18.2**：内置浏览器设计模式（检查和编辑页面元素、设备预设、导出 PDF/PNG、最近访问）、语音输入、在托管 Git worktree 中运行任务、编辑最后一条或排队中的消息、引用文本批注、带权限和日志的扩展、分享会话管理、彻底删除已归档会话、设置搜索、损坏凭据存储的恢复。ZCode 现已官方支持日语、俄语和韩语；Sunsam 保留西班牙语、葡萄牙语和法语并补全其余内容。
 - **基于 ZCode 3.17.2**：内置浏览器的本地 HTML 预览、附带建议步骤的 MCP 错误提示、草稿会话中的 MCP UI 应用、Windows 任务栏未读角标及更多修复。
 - **基于 ZCode 3.17.1**：向远程设备同步数据（技能、MCP、插件和模型设置）、可在后台继续连接的全新 SSH / WSL / Docker 远程连接向导、项目管理、内置 Word / PDF / PowerPoint / Excel 查看器、图片编辑器、任务分组、自定义指令和工具搜索。手机远程控制已适配新的配对协议，仍然只在你的网络内运行，无需 Z.ai 账号。整个界面已翻译为 Sunsam 支持的语言。
@@ -53,18 +57,22 @@ Sunsam Code 是 [ZCode](https://github.com/zai-org/ZCode)（Z.ai）的开源分�
 - **产品文档**支持 9 种语言，可从 _帮助 → 产品文档_ 打开。
 - **问题上报**与**给产品提需求**会打开 GitHub issue 表单，并预填版本与系统。
 
+</details>
+
 ## 与 ZCode 的区别
 
 | | ZCode | Sunsam Code |
 | --- | --- | --- |
 | 品牌 | ZCode | 应用、安装包、菜单和托盘中的 Sunsam 动画 Logo 与名称 |
 | 模型 | 内置供应商（Z.ai、Start Plan）+ 自定义 | **自定义供应商**（LM Studio、Ollama、vLLM、Sunsam Mesh…）+ 可选 Z.ai |
+| Google 订阅 | — | **Google (Antigravity)**：按你的套餐使用 Gemini，可用你的 MCP 服务器并查看额度 |
 | 模型路由 | 手动 | **Sunsam Mesh**：`sunsam-auto` 在本地模型和大模型之间选择 |
 | 安装标识 | `dev.zcode.app` | `dev.sunsam.code`：可与 ZCode 并存 |
 | MCP 扩展 | 手动添加服务器 | 按钮、拖拽或从市场**安装 `.mcpb` / `.dxt`** |
 | 应用更新 | Z.ai 服务器 | 本仓库的 **GitHub Releases** |
+| 手机远程控制 | Z.ai 中继，需要 Z.ai 账号 | **由应用在你的网络中提供**（Wi-Fi 或 Tailscale），无需账号 |
 | 帮助菜单 | Z.ai 文档与反馈表单 | **自有文档**与 **GitHub issues** |
-| 语言 | 中文, English | + Español, Português, Français, Русский, 한국어 |
+| 语言 | 中文, English, 日本語, Русский, 한국어 | + Español, Português, Français |
 | 工具 schema | 原样发送 | 适配 Z.ai/GLM API 可接受的格式（避免 `[1210]` 错误） |
 
 ## MCP 扩展（`.mcpb` / `.dxt`）与插件市场
@@ -77,6 +85,16 @@ Sunsam Code 可安装 [MCP Bundle](https://github.com/modelcontextprotocol/mcpb)
 4. 点击 **立即重启** 让智能体加载扩展。
 
 再次上传同一个包会**更新**它并保留设置；电脑上没有 Node.js 时使用 Sunsam Code 自带的 Node。在 **设置 → MCP 服务器 → 插件市场** 中，[Sunsam 市场](https://github.com/jhonsu01/marketplace-SunsamCode) 可一键安装现成的连接器（FilmCraft、PhotoCraft、WordCraft、PdfCraft、DesignCraft、Audacity…），有新版本时显示**更新**。
+
+## Google（Antigravity）供应商
+
+通过 Antigravity 官方 CLI（`agy`）在 Sunsam 中使用你的 Google 订阅模型。Sunsam 从不读取或保存你的 Google 令牌。
+
+1. 安装 [Antigravity CLI](https://antigravity.google/)（`agy` 1.5 或更高版本）。
+2. 进入 **设置 → 模型设置 → 添加供应商 → Google (Antigravity)**，需要时使用 Google 登录。
+3. 在账号的模型上点击 **添加**，它们会出现在对话的模型选择器中。
+
+Gemini 使用 Antigravity 的工具，并在编辑或执行任何操作前**在对话中请求你的许可**。它还会获得你在 Sunsam 中启用的 MCP 服务器（不会重复加载 Antigravity 已有的插件），对话中的上下文指示器会显示剩余额度及重置时间。详见[文档](https://jhonsu01.github.io/SunsamCode/documentation.html#google)。
 
 ## Sunsam Mesh：多机 P2P 路由
 
