@@ -25,9 +25,13 @@ import {
 import { contextBridge, ipcRenderer, webFrame, webUtils } from "electron";
 import {
   SUNSAM_ANTIGRAVITY_CHANNELS,
+  SUNSAM_DECISION_CHANNELS,
+  SUNSAM_MESH_CHANNELS,
   SUNSAM_MARKETPLACE_CHANNELS,
   SUNSAM_MCPB_CHANNELS,
   type SunsamAntigravityBridge,
+  type SunsamDecisionBridge,
+  type SunsamMeshBridge,
   type SunsamMarketplaceBridge,
   type SunsamMcpbBridge,
   type SunsamMcpbUserValues,
@@ -1077,6 +1081,17 @@ contextBridge.exposeInMainWorld("zcode", {
       ipcRenderer.invoke(SUNSAM_ANTIGRAVITY_CHANNELS.loginCancel, loginId),
     quota: (force?: boolean) => ipcRenderer.invoke(SUNSAM_ANTIGRAVITY_CHANNELS.quota, force),
   } satisfies SunsamAntigravityBridge,
+  /** Sunsam: modelos de decisión (Laya vía Unsloth Studio) como herramienta MCP del agente */
+  sunsamDecision: {
+    status: () => ipcRenderer.invoke(SUNSAM_DECISION_CHANNELS.status),
+    test: (config) => ipcRenderer.invoke(SUNSAM_DECISION_CHANNELS.test, config),
+    save: (config) => ipcRenderer.invoke(SUNSAM_DECISION_CHANNELS.save, config),
+  } satisfies SunsamDecisionBridge,
+  /** Sunsam: panel de Sunsam Mesh (estado de la pasarela y opciones del router) */
+  sunsamMesh: {
+    status: () => ipcRenderer.invoke(SUNSAM_MESH_CHANNELS.status),
+    save: (settings) => ipcRenderer.invoke(SUNSAM_MESH_CHANNELS.save, settings),
+  } satisfies SunsamMeshBridge,
   /** 同步标题栏亮暗色 */
   setTitleBarTheme: (theme: DesktopTitleBarTheme) =>
     ipcRenderer.invoke(PlatformChannels.SetTitleBarTheme, theme),

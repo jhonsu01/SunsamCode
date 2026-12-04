@@ -26,6 +26,7 @@ export function ProviderTemplatePicker({
   onCreateFromTemplate,
   onCreateCustom,
   onCreateAntigravity,
+  onOpenSunsamPanel,
   creating,
 }: {
   templates: ProviderSettingsView["providerTemplates"];
@@ -34,6 +35,8 @@ export function ProviderTemplatePicker({
   onCreateCustom: CustomProviderCreate;
   /** Sunsam: crea el proveedor Google (Antigravity). Solo en escritorio. */
   onCreateAntigravity?: () => Promise<void>;
+  /** Sunsam: abre el panel de modelos de decisión (Laya) o de Sunsam Mesh. Solo en escritorio. */
+  onOpenSunsamPanel?: (panel: "decision" | "mesh") => void;
   creating: boolean;
 }) {
   const { intl, locale } = useZCodeIntl();
@@ -126,6 +129,28 @@ export function ProviderTemplatePicker({
                   onClick={() => void createWithFeedback(onCreateAntigravity)}
                 />
               ) : null}
+              {group.id === "other" && onOpenSunsamPanel
+                ? (
+                    [
+                      ["decision", "sunsam.decision.templateLabel", "L"],
+                      ["mesh", "sunsam.mesh.templateLabel", "M"],
+                    ] as const
+                  ).map(([panel, labelId, letter]) => (
+                    // Sunsam: modelos de decisión (herramienta decide del agente) y router Sunsam Mesh.
+                    <ProviderTemplateCard
+                      key={panel}
+                      label={intl.formatMessage({ id: labelId })}
+                      disabled={creating}
+                      testId={testId(TID_MODEL_PROVIDER_TEMPLATE_ITEM, `sunsam-${panel}`)}
+                      icon={
+                        <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-hover text-ui-lg font-semibold text-foreground">
+                          {letter}
+                        </span>
+                      }
+                      onClick={() => onOpenSunsamPanel(panel)}
+                    />
+                  ))
+                : null}
               {group.templates.map((template) => {
                 const label = resolveProviderTemplateName(
                   template.templateId,

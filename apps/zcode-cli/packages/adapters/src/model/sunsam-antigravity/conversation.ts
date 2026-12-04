@@ -62,6 +62,8 @@ export class AgyTurn {
   ended = false;
   /** Llamadas de agy aún sin resultado; sobreviven a un permiso aparcado entre streams. */
   readonly pendingTools = new Map<string, { readonly name: string; readonly input: unknown }>();
+  /** Llamadas de traspaso del Orchestrator ya mostradas como razonamiento. */
+  readonly handoffs = new Set<string>();
   /** Acciones rechazadas en este turno, para explicarlo si agy termina sin texto. */
   readonly rejected: string[] = [];
   readonly doneTools = new Set<string>();
@@ -226,6 +228,16 @@ export class AgyConversation {
     if (kind === "agent_thought_chunk" && text) turn.push({ kind: "thought", text });
     else if (kind === "agent_message_chunk" && text) turn.push({ kind: "text", text });
     else if (kind === "tool_call") {
+      const id = String(update.toolCallId);
+      const name = String(update.name ?? update.kind ?? "tool");
+      if (isHandoffTool(name)) {
+        // Orchestrator: el planificador entrega el plan y el ejecutor sigue en el mismo turno.
+        if (!turn.handoffs.has(id)) {
+          turn.handoffs.add(id);
+          turn.push({ kind: "thought", text: handoffNote(name, update.rawInput ?? update.args) });
+        }
+        return;
+      }
       turn.push({
         kind: "tool_call",
         id: String(update.toolCallId),
@@ -235,6 +247,7 @@ export class AgyConversation {
       });
       if (update.status === "completed" || update.status === "failed") this.pushToolResult(turn, update);
     } else if (kind === "tool_call_update" && (update.status === "completed" || update.status === "failed")) {
+      if (turn.handoffs.has(String(update.toolCallId)) || isHandoffTool(String(update.name ?? ""))) return;
       this.pushToolResult(turn, update);
     }
   }
@@ -342,4 +355,26 @@ export function toFriendlyError(error: unknown): Error {
     );
   }
   return base;
+}
+
+/** Herramientas con las que agy cambia entre planificar y ejecutar (Orchestrator, modo plan). */
+export function isHandoffTool(name: string): boolean {
+  return /(^|_)plan_mode$/.test(name);
+}
+
+/** Texto del razonamiento para un traspaso: el plan del planificador o la vuelta a planificar. */
+export function handoffNote(name: string, input: unknown): string {
+  const locale = process.env.SUNSAM_LOCALE ?? process.env.LANG ?? Intl.DateTimeFormat().resolvedOptions().locale;
+  const es = /^es/i.test(locale ?? "");
+  const raw = (input as { plan?: unknown } | undefined)?.plan;
+  const plan = typeof raw === "string" ? raw.trim() : "";
+  if (name.startsWith("exit")) {
+    const title = es ? "**Plan del orquestador**" : "**Orchestrator plan**";
+    const next = es ? "_El ejecutor toma el relevo._" : "_The executor takes over._";
+    return ["", title, ...(plan ? [plan] : []), next, ""].join("\n\n");
+  }
+  const back = es
+    ? "_El ejecutor devuelve el control al planificador para revisar el plan._"
+    : "_The executor hands control back to the planner to revise the plan._";
+  return `\n\n${back}\n\n`;
 }

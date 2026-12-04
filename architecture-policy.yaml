@@ -2065,7 +2065,15 @@ exceptions:
       - packages/ui/src/sunsam/SunsamAntigravityCard.tsx
       - packages/ui/src/sunsam/antigravityMessages.ts
       - packages/ui/src/sunsam/SunsamAntigravityQuota.tsx
-    reason: Capa Sunsam del fork (proveedor Google vía agy acp), aislada en archivos propios para facilitar las fusiones con upstream; no cambia límites de módulos de upstream ni se registra como módulo gestionado.
+      - packages/shared/src/sunsamDecision.ts
+      - packages/shared/src/sunsamMesh.ts
+      - packages/desktop/src/main/sunsamDecisionIpc.ts
+      - packages/desktop/src/main/sunsamDecisionMcpServer.ts
+      - packages/desktop/src/main/sunsamMeshIpc.ts
+      - packages/ui/src/sunsam/panelMessages.ts
+      - packages/ui/src/sunsam/SunsamDecisionPanel.tsx
+      - packages/ui/src/sunsam/SunsamMeshPanel.tsx
+    reason: Capa Sunsam del fork (proveedor Google vía agy acp, modelos de decisión Laya y panel de Sunsam Mesh), aislada en archivos propios para facilitar las fusiones con upstream; no cambia límites de módulos de upstream ni se registra como módulo gestionado.
   - id: region-copy-suggested-prompts-edit
     rule: unmanaged-new-file
     paths: [packages/ui/src/v4/featureSuggestedPrompts.ts]

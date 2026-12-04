@@ -41,7 +41,7 @@ export interface MeshConfig {
     stickyTtlMs: number;
     heuristicBias: number;
     heuristicWeights: HeuristicWeights;
-    laya: { url: string; apiKey?: string; timeoutMs: number };
+    laya: { url: string; apiKey?: string; model?: string; timeoutMs: number };
   };
   routing: { defaultBpb: number; weights: Record<Tier, CostWeights> };
   peers: PeerConfig[];
@@ -275,6 +275,7 @@ export function parseMeshConfig(value: unknown): MeshConfig {
       laya: {
         url: str(laya.url, d.router.laya.url, "router.laya.url").replace(/\/+$/u, ""),
         apiKey: optStr(laya.apiKey, "router.laya.apiKey"),
+        model: optStr(laya.model, "router.laya.model"),
         timeoutMs: num(
           laya.timeoutMs,
           d.router.laya.timeoutMs,

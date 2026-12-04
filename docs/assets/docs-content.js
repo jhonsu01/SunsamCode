@@ -67,7 +67,17 @@ window.SUNSAM_DOCS = {
 <li><b>Cada edición o comando te pide permiso en el chat</b>: <i>Permitir una vez</i>, <i>Permitir en esta tarea</i> o <i>Rechazar</i>.</li>
 <li><b>Tus servidores MCP</b>: recibe los servidores MCP que tienes activos en <b>Ajustes → Servidores MCP</b>, además de los plugins instalados en Antigravity. Los que Antigravity ya tiene no se duplican, y quedan fuera los del proyecto, las conexiones que solo Sunsam sabe autenticar (OAuth) y el propio puente de Antigravity. Si cambias la lista, el siguiente mensaje abre una sesión nueva de Antigravity con el historial.</li></ul>
 <h4>Cuota y consumo</h4>
-<p>Con un modelo de Google elegido, el indicador de contexto del chat y la tarjeta de la cuenta muestran cuánto te queda por grupo de modelos (límites semanal y de 5 horas), cuándo se renueva y tus créditos de IA. Se lee en local con <code>agy</code>, sin gastar cuota.</p>`,
+<p>Con un modelo de Google elegido, el indicador de contexto del chat y la tarjeta de la cuenta muestran cuánto te queda por grupo de modelos (límites semanal y de 5 horas), cuándo se renueva y tus créditos de IA. Se lee en local con <code>agy</code>, sin gastar cuota.</p>
+<h4>Orchestrator: dos modelos que colaboran</h4><p>Con Google AI Pro o Ultra, la tarjeta de la cuenta ofrece los modelos <b>Orchestrator</b> (Neon, Carbon y Argon). Un planificador grande explora el proyecto y redacta un plan; un ejecutor más rápido (Gemini 4 Hydrogen por defecto) edita, compila y prueba en el mismo turno, y devuelve el control al planificador si algo falla. No hace falta cambiar de modelo: el plan aparece en el bloque de razonamiento del chat («Plan del orquestador») y después siguen las tarjetas del ejecutor. El ejecutor se elige en Antigravity (<code>/model</code>).</p>`,
+      },
+      {
+        id: "decision",
+        title: "Modelos de decisión (Laya)",
+        html: `<p><b>Laya</b> es un modelo de decisión: no conversa, lee un texto y responde preguntas de <i>sí/no</i>, de <i>elegir una opción</i> y de <i>puntuar</i> con probabilidades calibradas. Sunsam lo usa a través de la <a href="https://unsloth.ai/docs/models/decision-laya">Decision API de Unsloth Studio</a>, en tu equipo.</p>
+<ol><li>En Unsloth Studio: <b>Settings → API → Decision API</b> y activa <b>Serve requests</b> (descarga el modelo la primera vez). La clave está en <b>Access tokens</b>; también puedes activar el acceso sin clave en localhost.</li>
+<li>En Sunsam: <b>Ajustes → Ajustes de modelos → Añadir proveedor → Modelos de decisión (Laya · Unsloth)</b>. La URL por defecto es <code>http://localhost:8888</code>.</li>
+<li>Elige el modelo (multilingüe, inglés o decisiones tipadas), pulsa <b>Probar conexión</b>, activa <b>Dar al agente la herramienta decide</b> y <b>Guardar</b>.</li></ol>
+<p>El agente recibe la herramienta <code>decide</code> (servidor MCP integrado <code>sunsam-decision</code>) con cualquier modelo del chat, Gemini incluido: la usa para clasificar tickets o correos, enrutar tareas, filtrar registros o puntuar urgencia, y actúa sobre las probabilidades en vez de adivinar. La primera petición tarda 10-20 s porque Unsloth carga el modelo; después, menos de un segundo. Todo se queda en tu equipo.</p>`,
       },
       {
         id: "extensions",
@@ -88,7 +98,8 @@ window.SUNSAM_DOCS = {
         html: `<p>Sunsam Mesh es una pasarela local (<code>http://127.0.0.1:4141</code>) que decide, petición a petición, si responde un modelo pequeño en tu equipo o uno grande en otra máquina de tu red.</p>
 <pre>pnpm sunsam:mesh:init   # crea ~/.sunsam/mesh.json (añade tus equipos)
 pnpm sunsam:mesh        # inicia la pasarela</pre>
-<p>En la app añade un proveedor compatible con OpenAI con la URL <code>http://127.0.0.1:4141</code> y elige <code>sunsam-auto</code>, <code>sunsam-local</code> o <code>sunsam-swarm</code>. Detalles en el <a href="https://github.com/jhonsu01/SunsamCode/blob/claude/nice-brown-v1jufb/packages/sunsam-mesh/README.md">README de Sunsam Mesh</a>.</p>`,
+<p>En la app añade un proveedor compatible con OpenAI con la URL <code>http://127.0.0.1:4141</code> y elige <code>sunsam-auto</code>, <code>sunsam-local</code> o <code>sunsam-swarm</code>. Detalles en el <a href="https://github.com/jhonsu01/SunsamCode/blob/claude/nice-brown-v1jufb/packages/sunsam-mesh/README.md">README de Sunsam Mesh</a>.</p>
+<h4>Panel en Ajustes</h4><p><b>Ajustes de modelos → Añadir proveedor → Sunsam Mesh</b> muestra si la pasarela está en marcha, sus equipos (estado, carga y primer token) y la calibración del router con el umbral sugerido. Desde ahí cambias el umbral, el clasificador (heurística o Laya, con un botón para usar el Laya de Unsloth) y las opciones de feedback. Solo edita esas opciones de <code>~/.sunsam/mesh.json</code>; Mesh las aplica al reiniciarse.</p>`,
       },
       {
         id: "remote",
@@ -216,7 +227,17 @@ pnpm sunsam:mesh        # inicia la pasarela</pre>
 <li><b>Every edit or command asks for your permission in the chat</b>: <i>Allow once</i>, <i>Allow for this task</i> or <i>Reject</i>.</li>
 <li><b>Your MCP servers</b>: it gets the MCP servers you have enabled in <b>Settings → MCP Servers</b>, in addition to the plugins installed in Antigravity. Servers Antigravity already has are not duplicated; project servers, connections only Sunsam can authenticate (OAuth) and the Antigravity bridge itself are left out. If you change the list, the next message opens a new Antigravity session with the history.</li></ul>
 <h4>Quota and usage</h4>
-<p>With a Google model selected, the chat's context indicator and the account card show how much is left per model group (weekly and 5-hour limits), when it renews and your AI credits. It is read locally with <code>agy</code>, without using quota.</p>`,
+<p>With a Google model selected, the chat's context indicator and the account card show how much is left per model group (weekly and 5-hour limits), when it renews and your AI credits. It is read locally with <code>agy</code>, without using quota.</p>
+<h4>Orchestrator: two models working together</h4><p>With Google AI Pro or Ultra, the account card offers the <b>Orchestrator</b> models (Neon, Carbon and Argon). A large planner explores the project and writes a plan; a faster executor (Gemini 4 Hydrogen by default) edits, builds and tests in the same turn, and hands control back to the planner if something fails. You don't switch models: the plan shows in the chat's reasoning block ("Orchestrator plan") followed by the executor's tool cards. Choose the executor in Antigravity (<code>/model</code>).</p>`,
+      },
+      {
+        id: "decision",
+        title: "Decision models (Laya)",
+        html: `<p><b>Laya</b> is a decision model: it does not chat, it reads a text and answers <i>yes/no</i>, <i>choice</i> and <i>score</i> questions with calibrated probabilities. Sunsam uses it through the <a href="https://unsloth.ai/docs/models/decision-laya">Decision API of Unsloth Studio</a>, on your computer.</p>
+<ol><li>In Unsloth Studio: <b>Settings → API → Decision API</b> and turn on <b>Serve requests</b> (it downloads the model the first time). The key is under <b>Access tokens</b>; you can also turn on keyless access on localhost.</li>
+<li>In Sunsam: <b>Settings → Model settings → Add provider → Decision models (Laya · Unsloth)</b>. The default URL is <code>http://localhost:8888</code>.</li>
+<li>Pick the model (multilingual, English or typed decisions), click <b>Test connection</b>, turn on <b>Give the agent the decide tool</b> and <b>Save</b>.</li></ol>
+<p>The agent gets the <code>decide</code> tool (built-in MCP server <code>sunsam-decision</code>) with any chat model, Gemini included: it uses it to classify tickets or emails, route tasks, filter logs or score urgency, acting on probabilities instead of guessing. The first request takes 10-20 s while Unsloth loads the model; after that, under a second. Everything stays on your computer.</p>`,
       },
       {
         id: "extensions",
@@ -237,7 +258,8 @@ pnpm sunsam:mesh        # inicia la pasarela</pre>
         html: `<p>Sunsam Mesh is a local gateway (<code>http://127.0.0.1:4141</code>) that decides, request by request, whether a small model on your computer or a large one on another machine in your network answers.</p>
 <pre>pnpm sunsam:mesh:init   # creates ~/.sunsam/mesh.json (add your machines)
 pnpm sunsam:mesh        # starts the gateway</pre>
-<p>In the app add an OpenAI-compatible provider with the URL <code>http://127.0.0.1:4141</code> and pick <code>sunsam-auto</code>, <code>sunsam-local</code> or <code>sunsam-swarm</code>. Details in the <a href="https://github.com/jhonsu01/SunsamCode/blob/claude/nice-brown-v1jufb/packages/sunsam-mesh/README.md">Sunsam Mesh README</a>.</p>`,
+<p>In the app add an OpenAI-compatible provider with the URL <code>http://127.0.0.1:4141</code> and pick <code>sunsam-auto</code>, <code>sunsam-local</code> or <code>sunsam-swarm</code>. Details in the <a href="https://github.com/jhonsu01/SunsamCode/blob/claude/nice-brown-v1jufb/packages/sunsam-mesh/README.md">Sunsam Mesh README</a>.</p>
+<h4>Panel in Settings</h4><p><b>Model settings → Add provider → Sunsam Mesh</b> shows whether the gateway is running, its machines (status, load and first token) and the router calibration with the suggested threshold. From there you change the threshold, the classifier (heuristic or Laya, with a button to use Unsloth's Laya) and the feedback options. It only edits those options in <code>~/.sunsam/mesh.json</code>; Mesh applies them when it restarts.</p>`,
       },
       {
         id: "remote",

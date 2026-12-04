@@ -36,8 +36,11 @@ Sunsam Code は [ZCode](https://github.com/zai-org/ZCode)（Z.ai）のオープ�
 
 アプリはこれらの Releases から**自動更新**されます。Windows と Linux の AppImage では更新ボタンが表示されます（起動時、1 時間ごと、または _Help → Check for updates_）。macOS では新しい `.dmg` をダウンロードしてください。
 
-## 4.0.0-sunsam.4 の新機能
+## 4.0.0-sunsam.5 の新機能
 
+- **Google の Orchestrator モデル**：Google AI Pro / Ultra プランでは、Orchestrator モデル（Neon、Carbon、Argon）が Google アカウントカードに表示されます。大きなプランナーが調査して計画を立て、より速いエグゼキューター（既定は Gemini 4 Hydrogen）が同じターンの中で編集・ビルド・テストを行い、モデルを切り替える必要はありません。プランナーの計画は、分かりにくいツールカードではなく推論ブロックに表示されるようになりました。
+- **意思決定モデル（Laya · Unsloth）**：モデル設定 → プロバイダーを追加 → 意思決定モデル で Unsloth Studio の Decision API に接続します。エージェントは `decide` ツール（内蔵 MCP サーバー `sunsam-decision`）を使えるようになり、はい/いいえ・選択・スコアの質問に校正済みの確率を返すため、Gemini を含むどのチャットモデルでもテキストの分類・ルーティング・フィルター・採点ができます。
+- **設定の Sunsam Mesh パネル**：モデル設定 → プロバイダーを追加 → Sunsam Mesh で、ゲートウェイが稼働中か、マシンの状態、ルーターの校正と推奨しきい値を確認でき、しきい値、分類器（ヒューリスティックまたは Laya。Unsloth の Laya も可）、フィードバックの設定を変更できます。Sunsam Mesh は Unsloth の Laya をルーターとして使えるようにもなりました（`router.laya.model`）。
 - **Google で自分の MCP サーバーを利用**：Google（Antigravity）のモデルが、Antigravity にインストールしたプラグインに加えて、Sunsam で有効にしている MCP サーバーを使えるようになりました。Antigravity に既にあるサーバーは重複せず、プロジェクトのサーバー、Sunsam しか認証できない接続、Antigravity ブリッジ自体は除外されます。
 - **Google の使用量をひと目で**：Google（Antigravity）のモデルを選ぶと、チャットのコンテキストポップオーバーとモデル設定の Google アカウントカードに、モデルグループごとのプランの残り（週間と 5 時間の上限）、更新日時、AI クレジットが表示されます。Antigravity CLI からローカルに読み取るため、クォータは消費しません。Google モデルのキャッシュヒット率の表示も修正しました。
 - **新しいプロバイダー：Google（Antigravity）**：公式 Antigravity CLI（`agy`）を通じて、Google サブスクリプションのモデル（Gemini とプランに含まれるその他のモデル）を Sunsam 内で直接使えます。モデル設定 → プロバイダーを追加 → Google（Antigravity）から追加し、Google でサインインするとプランとアカウントで使えるモデルが表示されます。Gemini は Antigravity のツール（ファイル、コマンド、Web 検索、Antigravity プラグイン）で作業し、編集や実行の前にチャットで許可を求めます。

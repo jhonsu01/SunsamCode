@@ -12,6 +12,7 @@ import { SUNSAM_PRODUCT_NAME, applySunsamBrandToText, type Locale } from "@zcode
 import { SUNSAM_LOCALE_OPTIONS } from "./locales/index.js";
 import { SUNSAM_MCPB_MESSAGES } from "./mcpbMessages.js";
 import { sunsamAntigravityMessages } from "./antigravityMessages.js";
+import { sunsamPanelMessages } from "./panelMessages.js";
 
 export const SUNSAM_BRAND = Object.freeze({
   productName: SUNSAM_PRODUCT_NAME,
@@ -104,6 +105,7 @@ export function applySunsamBrandToMessages(
       SUNSAM_MCPB_MESSAGES["en-US"],
   );
   Object.assign(branded, sunsamAntigravityMessages(locale));
+  Object.assign(branded, sunsamPanelMessages(locale));
   brandedMessagesCache.set(messages, branded);
   return branded;
 }

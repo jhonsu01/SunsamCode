@@ -260,7 +260,9 @@ export function SunsamAntigravityCard({
                   <p className="truncate text-ui-sm text-foreground">
                     {model.name} <span className="font-mono text-foreground-subtlest">{model.id}</span>
                   </p>
-                  {model.thoughtLevels.length > 0 ? (
+                  {model.id.includes("orchestrator") ? (
+                    <p className="text-ui-xs text-foreground-subtlest">{t("sunsam.antigravity.orchestrator")}</p>
+                  ) : model.thoughtLevels.length > 0 ? (
                     <p className="text-ui-xs text-foreground-subtlest">
                       {t("sunsam.antigravity.levels", { levels: model.thoughtLevels.join(" · ") })}
                     </p>

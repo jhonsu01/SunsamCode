@@ -37,6 +37,7 @@ const EN: Record<string, string> = {
   "sunsam.antigravity.addModel": "Add",
   "sunsam.antigravity.addAll": "Add missing models",
   "sunsam.antigravity.levels": "Reasoning: {levels}",
+  "sunsam.antigravity.orchestrator": "Plans and reviews with this model; a faster executor (Gemini 4 Hydrogen by default) edits, builds and tests in the same turn. Change the executor in Antigravity (/model).",
   "sunsam.antigravity.error": "Antigravity: {error}",
   "sunsam.antigravity.createFailed": "Could not create the Google provider: {error}",
   "sunsam.antigravity.tools":
@@ -79,6 +80,7 @@ const ES: Record<string, string> = {
   "sunsam.antigravity.addModel": "Añadir",
   "sunsam.antigravity.addAll": "Añadir los que faltan",
   "sunsam.antigravity.levels": "Razonamiento: {levels}",
+  "sunsam.antigravity.orchestrator": "Planifica y revisa con este modelo; un ejecutor más rápido (Gemini 4 Hydrogen por defecto) edita, compila y prueba en el mismo turno. El ejecutor se cambia en Antigravity (/model).",
   "sunsam.antigravity.error": "Antigravity: {error}",
   "sunsam.antigravity.createFailed": "No se pudo crear el proveedor de Google: {error}",
   "sunsam.antigravity.tools":
@@ -119,6 +121,7 @@ const PT: Record<string, string> = {
   "sunsam.antigravity.addModel": "Adicionar",
   "sunsam.antigravity.addAll": "Adicionar os que faltam",
   "sunsam.antigravity.levels": "Raciocínio: {levels}",
+  "sunsam.antigravity.orchestrator": "Planeja e revisa com este modelo; um executor mais rápido (Gemini 4 Hydrogen por padrão) edita, compila e testa no mesmo turno. O executor é alterado no Antigravity (/model).",
   "sunsam.antigravity.createFailed": "Não foi possível criar o provedor do Google: {error}",
   "sunsam.antigravity.tools":
     "O Gemini trabalha com as ferramentas do Antigravity (arquivos, comandos, busca na web, seus plugins). Edições e comandos pedem sua permissão no chat.",
@@ -158,6 +161,7 @@ const FR: Record<string, string> = {
   "sunsam.antigravity.addModel": "Ajouter",
   "sunsam.antigravity.addAll": "Ajouter ceux qui manquent",
   "sunsam.antigravity.levels": "Raisonnement : {levels}",
+  "sunsam.antigravity.orchestrator": "Planifie et révise avec ce modèle ; un exécuteur plus rapide (Gemini 4 Hydrogen par défaut) modifie, compile et teste dans le même tour. L'exécuteur se change dans Antigravity (/model).",
   "sunsam.antigravity.createFailed": "Impossible de créer le fournisseur Google : {error}",
   "sunsam.antigravity.tools":
     "Gemini utilise les outils d'Antigravity (fichiers, commandes, recherche web, vos plugins). Les modifications et les commandes demandent votre autorisation dans le chat.",
@@ -194,6 +198,7 @@ const ZH: Record<string, string> = {
   "sunsam.antigravity.addModel": "添加",
   "sunsam.antigravity.addAll": "添加缺少的模型",
   "sunsam.antigravity.levels": "推理：{levels}",
+  "sunsam.antigravity.orchestrator": "由此模型规划和审查；更快的执行模型（默认 Gemini 4 Hydrogen）在同一轮中编辑、构建和测试。可在 Antigravity 中（/model）更换执行模型。",
   "sunsam.antigravity.createFailed": "无法创建 Google 供应商：{error}",
   "sunsam.antigravity.tools":
     "Gemini 使用 Antigravity 自带的工具（文件、命令、网页搜索、你的 Antigravity 插件）。编辑和命令会在对话中请求你的许可。",

@@ -70,3 +70,63 @@ describe.runIf(process.env.SUNSAM_AGY_LIVE === "1")("Antigravity live", () => {
     expect(kinds).toContain("tool-result");
   });
 });
+
+describe.runIf(process.env.SUNSAM_AGY_LIVE === "1" && process.env.SUNSAM_AGY_ORCH === "1")("Antigravity Orchestrator live", () => {
+  it("planifica y ejecuta en el mismo turno", { timeout: 600_000 }, async () => {
+    process.env.SUNSAM_LOCALE = "es-ES";
+    const dir = mkdtempSync(path.join(tmpdir(), "sunsam-agy-orch-"));
+    const model = createAntigravityProvider({ name: "Google (Antigravity)" })(
+      process.env.SUNSAM_AGY_MODEL ?? "gemini-pro-orchestrator-neon",
+    ) as unknown as LanguageModel;
+    const sessionId = `orch-${Date.now()}`;
+    const messages: ModelMessage[] = [
+      {
+        role: "user",
+        content:
+          "Crea mayus.py con una función mayus(s) que devuelva s en mayúsculas y test_mayus.py con unittest; ejecuta las pruebas con python -m unittest y dime el resultado en una frase.",
+      },
+    ];
+    let text = "";
+    let reasoning = "";
+    const tools: string[] = [];
+    for (let round = 0; round < 6; round += 1) {
+      const result = streamText({
+        model,
+        system: ` - Primary working directory: ${dir}`,
+        messages,
+        tools: { AskUserQuestion: askTool },
+        headers: { "x-session-id": sessionId, "x-zcode-query-source": "main_turn" },
+      });
+      let ask: { toolCallId: string; input: unknown } | undefined;
+      for await (const part of result.fullStream) {
+        if (part.type === "text-delta") text += part.text;
+        if (part.type === "reasoning-delta") reasoning += part.text;
+        if (part.type === "tool-call" && part.toolName !== "AskUserQuestion") tools.push(part.toolName);
+        if (part.type === "tool-call" && part.toolName === "AskUserQuestion") ask = part;
+        if (part.type === "error") console.log("error", part.error);
+      }
+      console.log(`round ${round} usage`, JSON.stringify(await result.totalUsage));
+      if (!ask) break;
+      messages.push(
+        { role: "assistant", content: [{ type: "tool-call", toolCallId: ask.toolCallId, toolName: "AskUserQuestion", input: ask.input }] },
+        {
+          role: "tool",
+          content: [
+            {
+              type: "tool-result",
+              toolCallId: ask.toolCallId,
+              toolName: "AskUserQuestion",
+              output: { type: "text", value: '"Permiso"="Permitir en esta tarea"' },
+            },
+          ],
+        },
+      );
+    }
+    console.log("tools:", tools.join(", "));
+    console.log("reasoning (plan):", reasoning.slice(reasoning.indexOf("**Plan")).slice(0, 900));
+    console.log("text:", text);
+    expect(reasoning).toContain("**Plan del orquestador**");
+    expect(tools).not.toContain("exit_plan_mode");
+    expect(text.length).toBeGreaterThan(0);
+  });
+});

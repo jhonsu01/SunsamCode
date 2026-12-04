@@ -31,6 +31,7 @@ Elegir el modelo en el chat **es** elegir el modo de enrutado.
 | -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `router.classifier: "heuristic"` | Router de latencia cero sin dependencias.                                                                                                                                                        |
 | `router.classifier: "laya"`      | Usa [Laya](https://huggingface.co/convaiinnovations/laya) (`pip install "laya[serve]"`, `/v1/systemone`): probabilidades calibradas por RLCD; si no responde en `timeoutMs` cae a la heurística. |
+| `router.laya` con Unsloth        | La [Decision API de Unsloth Studio](https://unsloth.ai/docs/models/decision-laya) sirve Laya en `http://localhost:8888`: pon `url`, `apiKey` (`sk-unsloth-…`) y `model` (`laya`, `laya-multilingual`, `laya-english`, `laya-typed-decisions`). |
 | `router.threshold`               | Umbral de `p_local` (0.75 por defecto, como la guía DeAI).                                                                                                                                       |
 | `router.heuristicWeights`        | Pesos del router heurístico; se re-ajustan con `python/distill_router_weights.py`.                                                                                                               |
 | `feedback.rlcd`                  | Pares `(prompt, chosen, rejected)` del teacher → `python/train_rlcd_dpo.py` (DPO).                                                                                                               |
@@ -40,6 +41,14 @@ Elegir el modelo en el chat **es** elegir el modo de enrutado.
 | `peers[].bpbProbe`               | Mide **bits-per-byte** del peer (vLLM/llama.cpp) para rankear por calidad independiente del tokenizador.                                                                                         |
 
 Los datasets se guardan en `feedback.dataDir` (`~/.sunsam/mesh-data/*.jsonl`) y nunca salen de la máquina.
+
+## Panel en Sunsam Code
+
+En **Ajustes de modelos → Añadir proveedor → Sunsam Mesh** la app muestra si la pasarela está en marcha, sus
+equipos (estado, carga y primer token), la calibración del router con el umbral sugerido, y permite cambiar el
+umbral, el clasificador (heurística o Laya, con el botón para usar el Laya de Unsloth) y los tres tipos de
+feedback. Edita solo esas opciones de `~/.sunsam/mesh.json` (o `SUNSAM_MESH_CONFIG`) y conserva el resto; Mesh
+las aplica al reiniciarse.
 
 ## Endpoints
 

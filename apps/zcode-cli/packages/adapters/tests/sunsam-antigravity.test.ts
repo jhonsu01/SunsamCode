@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, onTestFinished } from "vitest";
 import { jsonSchema, streamText, tool, type LanguageModel, type ModelMessage } from "ai";
 import {
   closeAllAntigravityConversations,
@@ -13,6 +13,7 @@ import {
   toUsage,
 } from "../src/model/sunsam-antigravity/language-model.js";
 import { extractWorkingDirectory } from "../src/model/sunsam-antigravity/prompt.js";
+import { handoffNote, isHandoffTool } from "../src/model/sunsam-antigravity/conversation.js";
 import { mcpStem, readAgyPluginMcpStems, toAcpMcpServers } from "../src/model/sunsam-antigravity/mcp-servers.js";
 import type { McpServerConfig } from "@zcode/contracts";
 
@@ -133,6 +134,53 @@ describe("Sunsam Antigravity provider", () => {
     expect(prompts).toHaveLength(1);
   });
 
+  it("Orchestrator: muestra el plan como razonamiento y el ejecutor sigue en el mismo turno", async () => {
+    const user = { role: "user" as const, content: "calcula SCRIPT:ORCH" };
+    const first = await run([user], "s-orch");
+    const ask = first.parts.find((p) => p.type === "tool-call" && p.toolName === "AskUserQuestion");
+    expect(ask).toBeDefined();
+    const second = await run(
+      [
+        user,
+        { role: "assistant", content: [{ type: "tool-call", toolCallId: String(ask!.toolCallId), toolName: "AskUserQuestion", input: ask!.input }] },
+        {
+          role: "tool",
+          content: [
+            {
+              type: "tool-result",
+              toolCallId: String(ask!.toolCallId),
+              toolName: "AskUserQuestion",
+              output: { type: "text", value: '"¿Lo permites?"="Permitir en esta tarea"' },
+            },
+          ],
+        },
+      ],
+      "s-orch",
+    );
+    const reasoning = second.parts.filter((p) => p.type === "reasoning-delta").map((p) => p.text).join("");
+    expect(reasoning).toContain("**Plan del orquestador**");
+    expect(reasoning).toContain("1. Create calc.py");
+    expect(reasoning).toContain("El ejecutor toma el relevo.");
+    // El traspaso no es una tarjeta de herramienta; las del ejecutor sí.
+    const tools = second.parts.filter((p) => p.type === "tool-call").map((p) => String((p as { input?: string }).input));
+    expect(tools.some((input) => input.includes("Create calc.py"))).toBe(false);
+    expect(second.parts.filter((p) => p.type === "tool-result")).toHaveLength(2);
+    expect(second.text).toContain("Tests OK.");
+  });
+
+  it("reconoce las herramientas de traspaso del Orchestrator", () => {
+    expect(isHandoffTool("exit_plan_mode")).toBe(true);
+    expect(isHandoffTool("enter_plan_mode")).toBe(true);
+    expect(isHandoffTool("write_file")).toBe(false);
+    expect(isHandoffTool("plan_mode_helper")).toBe(false);
+    process.env.SUNSAM_LOCALE = "en-US";
+    expect(handoffNote("exit_plan_mode", { plan: "1. Do it" })).toContain(
+      "**Orchestrator plan**\n\n1. Do it\n\n_The executor takes over._",
+    );
+    expect(handoffNote("enter_plan_mode", {})).toContain("hands control back to the planner");
+    process.env.SUNSAM_LOCALE = "es-ES";
+  });
+
   it("suma la caché al total de entrada (agy la informa aparte)", () => {
     // Medido con agy 1.5.15: inputTokens 25780 + output 1091 + cachedRead 50619 = totalTokens 77490.
     const usage = toUsage({ inputTokens: 25_780, outputTokens: 1_091, cachedReadTokens: 50_619, thoughtTokens: 682 });
@@ -218,6 +266,10 @@ describe("Sunsam Antigravity: MCP de Sunsam en agy", () => {
   });
 
   it("abre la sesión de agy con los MCP de Sunsam y la reabre si cambian", async () => {
+    // Carpeta personal vacía: los plugins reales de Antigravity del equipo no deben influir.
+    const realHome = { USERPROFILE: process.env.USERPROFILE, HOME: process.env.HOME };
+    process.env.USERPROFILE = process.env.HOME = mkdtempSync(path.join(tmpdir(), "sunsam-agy-nohome-"));
+    onTestFinished(() => Object.assign(process.env, realHome));
     let current: Record<string, McpServerConfig> = { "photocraft-mcp-server": servers["photocraft-mcp-server"]! };
     const withMcp = createAntigravityProvider({ name: "Google (Antigravity)", getMcpServers: () => current })(
       "gemini-3.8-flash",

@@ -50,6 +50,8 @@ import {
   createSunsamAntigravityProvider,
   getSunsamAntigravityBridge,
 } from "@/sunsam/SunsamAntigravityCard.js";
+import { SunsamDecisionPanel, getSunsamDecisionBridge } from "@/sunsam/SunsamDecisionPanel.js";
+import { SunsamMeshPanel } from "@/sunsam/SunsamMeshPanel.js";
 import { ModelProviderSectionLayout } from "./model-provider-section/SectionLayout.js";
 import { ProviderTemplatePicker } from "./model-provider-section/ProviderTemplatePicker.js";
 import type { CodingPlanLoginOptions } from "./model-provider-section/codingPlanPricingCards.js";
@@ -325,6 +327,8 @@ export function ModelProviderSection({
   const [, setCodingPlanProductsRefreshToken] = useState(0);
   const [pendingCreatedProviderId, setPendingCreatedProviderId] = useState<string | null>(null);
   const [templatePickerOpen, setTemplatePickerOpen] = useState(false);
+  // Sunsam: panel de modelos de decisión (Laya) o de Sunsam Mesh abierto desde «Añadir proveedor».
+  const [sunsamPanel, setSunsamPanel] = useState<"decision" | "mesh" | null>(null);
   const [creatingProvider, setCreatingProvider] = useState(false);
 
   useEffect(() => {
@@ -1014,6 +1018,7 @@ export function ModelProviderSection({
   );
 
   const handleSelectNavItem = useCallback((item: (typeof navigationItems)[number]) => {
+    setSunsamPanel(null);
     setInvalidProviderTarget(false);
     setSelectedNodeKey(resolveModelProviderSideSelectionKey(item));
     setTemplatePickerOpen(false);
@@ -1193,7 +1198,10 @@ export function ModelProviderSection({
         );
       }}
       addProviderLabel={intl.formatMessage({ id: "settings.modelProvider.addProviderAction" })}
-      onAddProvider={() => setTemplatePickerOpen(true)}
+      onAddProvider={() => {
+        setSunsamPanel(null);
+        setTemplatePickerOpen(true);
+      }}
       navigationGroups={navigationGroups}
       selectedNodeKey={selectedNodeKey}
       onSelectNavItem={handleSelectNavItem}
@@ -1209,7 +1217,11 @@ export function ModelProviderSection({
           })}
         </p>
       ) : null}
-      {templatePickerOpen ? (
+      {sunsamPanel === "decision" ? (
+        <SunsamDecisionPanel onBack={() => setSunsamPanel(null)} />
+      ) : sunsamPanel === "mesh" ? (
+        <SunsamMeshPanel onBack={() => setSunsamPanel(null)} />
+      ) : templatePickerOpen ? (
         <ProviderTemplatePicker
           templates={providerTemplates}
           creating={creatingProvider}
@@ -1221,6 +1233,14 @@ export function ModelProviderSection({
             return handleCreateProvider({ providerName: label });
           }}
           onCreateAntigravity={getSunsamAntigravityBridge() ? handleCreateAntigravity : undefined}
+          onOpenSunsamPanel={
+            getSunsamDecisionBridge()
+              ? (panel) => {
+                  setTemplatePickerOpen(false);
+                  setSunsamPanel(panel);
+                }
+              : undefined
+          }
         />
       ) : SUNSAM_BRAND.hideBuiltinModelProviders && !loading && navigationItems.length === 0 ? (
         // Sunsam: sin providers integrados, el detalle vacío quedaría en loading permanente.

@@ -2,6 +2,8 @@ import { decorateRequestSecurityLogArgs } from "./request-security-edition/index
 /* eslint-disable max-lines -- 桌面平台 IPC 集中装配，拆散会让权限边界更难审计；行数随平台能力增长。 */
 import { registerSunsamMcpbIpcHandlers } from "./sunsamMcpbIpc.js";
 import { registerSunsamAntigravityIpcHandlers } from "./sunsamAntigravityIpc.js";
+import { registerSunsamDecisionIpcHandlers } from "./sunsamDecisionIpc.js";
+import { registerSunsamMeshIpcHandlers } from "./sunsamMeshIpc.js";
 import { registerSunsamMarketplaceIpcHandlers } from "./sunsamMarketplaceIpc.js";
 import { localizeSunsamEditors } from "./sunsamLocalizedEditors.js";
 import { BrowserWindow, dialog, ipcMain, nativeTheme } from "electron";
@@ -173,6 +175,9 @@ export function registerPlatformIpcHandlers(options: {
   registerSunsamMarketplaceIpcHandlers(options.logger);
   // Sunsam: cuenta de Google (Antigravity) para el proveedor de modelos.
   registerSunsamAntigravityIpcHandlers(options.logger);
+  // Sunsam: modelos de decisión (Laya vía Unsloth) y panel de Sunsam Mesh.
+  registerSunsamDecisionIpcHandlers(options.logger);
+  registerSunsamMeshIpcHandlers(options.logger);
   registerDesktopMicrophoneIpcHandlers(options.logger);
   registerDesktopCaptureBrowserGuestPageIpcHandler(options.logger);
 

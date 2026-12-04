@@ -1,7 +1,8 @@
 /**
  * Clasificador Laya (convaiinnovations/laya): modelo System-1 no autoregresivo que responde
  * preguntas tipadas con probabilidades calibradas (entrenado con RLCD, reglas de puntuación
- * propias). Se sirve con `pip install "laya[serve]"` → `POST /v1/systemone`.
+ * propias). Se sirve con `pip install "laya[serve]"` o con la Decision API de Unsloth Studio
+ * (`http://localhost:8888`, con clave y `model`), ambas en `POST /v1/systemone`.
  * Si no responde a tiempo, se usa la heurística (la petición nunca espera a Laya más de timeoutMs).
  */
 import type { Classifier, ClassifierResult, MeshLogger } from "../app/ports.js";
@@ -22,6 +23,8 @@ export class LayaClassifier implements Classifier {
     private readonly options: {
       url: string;
       apiKey?: string;
+      /** Unsloth: `laya`, `laya-multilingual`, `laya-english`, `laya-typed-decisions`… */
+      model?: string;
       timeoutMs: number;
       heuristicBias: number;
       heuristicWeights: HeuristicWeights;
@@ -37,7 +40,11 @@ export class LayaClassifier implements Classifier {
           "content-type": "application/json",
           ...(this.options.apiKey ? { authorization: `Bearer ${this.options.apiKey}` } : {}),
         },
-        body: JSON.stringify({ state: layaRouteState(features), questions: LAYA_ROUTE_QUESTIONS }),
+        body: JSON.stringify({
+          ...(this.options.model ? { model: this.options.model } : {}),
+          state: layaRouteState(features),
+          questions: LAYA_ROUTE_QUESTIONS,
+        }),
         signal: AbortSignal.timeout(this.options.timeoutMs),
       });
       if (!response.ok) throw new Error(`HTTP ${response.status}`);

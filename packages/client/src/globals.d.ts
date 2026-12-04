@@ -410,6 +410,10 @@ declare global {
       sunsamMcpb?: import("@zcode/shared").SunsamMcpbBridge;
       /** Sunsam: cuenta de Google (Antigravity) (sólo escritorio) */
       sunsamAntigravity?: import("@zcode/shared").SunsamAntigravityBridge;
+      /** Sunsam: modelos de decisión (Laya vía Unsloth) (sólo escritorio) */
+      sunsamDecision?: import("@zcode/shared").SunsamDecisionBridge;
+      /** Sunsam: panel de Sunsam Mesh (sólo escritorio) */
+      sunsamMesh?: import("@zcode/shared").SunsamMeshBridge;
       /** 同步标题栏亮暗色 */
       setTitleBarTheme(theme: DesktopTitleBarTheme): Promise<void>;
     };

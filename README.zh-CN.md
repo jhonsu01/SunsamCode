@@ -36,8 +36,11 @@ Sunsam Code 是 [ZCode](https://github.com/zai-org/ZCode)（Z.ai）的开源分�
 
 应用会从这些 Releases **自动更新**：在 Windows 和 Linux AppImage 上会出现更新按钮（启动时、每小时或通过 _帮助 → 检查更新_）；macOS 请下载新的 `.dmg`。
 
-## 4.0.0-sunsam.4 新内容
+## 4.0.0-sunsam.5 新内容
 
+- **Google Orchestrator 模型**：在 Google AI Pro 或 Ultra 套餐下，Orchestrator 模型（Neon、Carbon、Argon）会出现在 Google 账号卡片中。大型规划模型负责探索并制定计划，更快的执行模型（默认 Gemini 4 Hydrogen）在同一轮中编辑、构建和测试，无需切换模型。规划模型的计划现在显示在推理区块中，而不是一张难懂的工具卡片。
+- **决策模型（Laya · Unsloth）**：模型设置 → 添加供应商 → 决策模型 可连接 Unsloth Studio 的 Decision API。代理会获得 `decide` 工具（内置 MCP 服务器 `sunsam-decision`），为是/否、单选和评分问题返回校准后的概率，可配合任何对话模型（包括 Gemini）对文本进行分类、路由、过滤和评分。
+- **设置中的 Sunsam Mesh 面板**：模型设置 → 添加供应商 → Sunsam Mesh 会显示网关是否在运行、各台机器以及路由校准和建议阈值，并可修改阈值、分类器（启发式或 Laya，也支持 Unsloth 的 Laya）和反馈选项。Sunsam Mesh 现在也可以把 Unsloth 的 Laya 用作路由器（`router.laya.model`）。
 - **在 Google 中使用你的 MCP 服务器**：Google（Antigravity）模型现在除了 Antigravity 中安装的插件外，还可以使用你在 Sunsam 中启用的 MCP 服务器。Antigravity 已有的服务器不会重复加载；项目服务器、只有 Sunsam 能认证的连接以及 Antigravity 桥接本身不会传递。
 - **Google 用量一目了然**：选择 Google（Antigravity）模型后，对话中的上下文弹窗和 模型设置 中的 Google 账号卡片会显示每个模型组的套餐剩余量（每周和 5 小时限额）、重置时间以及 AI 积分。数据通过 Antigravity CLI 在本地读取，不消耗额度。同时修复了 Google 模型的缓存命中率显示。
 - **新供应商：Google（Antigravity）**：通过官方 Antigravity CLI（`agy`）在 Sunsam 中直接使用你的 Google 订阅模型（Gemini 以及你的套餐包含的其他模型）。在 模型设置 → 添加供应商 → Google（Antigravity） 中添加，使用 Google 登录后即可看到你的套餐和账号提供的模型。Gemini 使用 Antigravity 自带的工具（文件、命令、网页搜索、你的 Antigravity 插件），在编辑或执行任何操作前会在对话中请求你的许可。

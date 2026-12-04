@@ -217,6 +217,18 @@ async function runPrompt(id, params) {
       say(`edited=${edited} ran=${ran}`);
       return done();
     }
+    case 'ORCH': {
+      // Orchestrator, as recorded from the real agy 1.5.20: the planner reads, hands over its plan with
+      // exit_plan_mode (kind "other", no permission), then the executor runs the work in the same turn.
+      update(sid, { sessionUpdate: 'agent_thought_chunk', content: { type: 'text', text: 'Planning. ' } });
+      await runTool(sid, 'execute', 'Get-ChildItem -Force', 1);
+      const plan = '## Plan\n\n1. Create calc.py\n2. Run the tests';
+      update(sid, { sessionUpdate: 'tool_call', toolCallId: 'plan1', name: 'exit_plan_mode', args: { plan }, rawInput: { plan }, status: 'in_progress', kind: 'other', title: 'Run exit_plan_mode' });
+      update(sid, { sessionUpdate: 'tool_call_update', toolCallId: 'plan1', name: 'exit_plan_mode', status: 'completed', kind: 'other', title: 'Run exit_plan_mode' });
+      const ran = await runTool(sid, 'execute', 'python -m unittest', 2);
+      say(ran ? 'Tests OK.' : 'Tests not run.');
+      return done();
+    }
     case 'QUESTION': {
       const answer = await ask({ jsonrpc: '2.0', id: nextRequestId++, method: 'session/request_input', params: { sessionId: sid, prompt: { question: 'Which file?' } } });
       record({ evt: 'question_answer', error: (answer && answer.error) || null });

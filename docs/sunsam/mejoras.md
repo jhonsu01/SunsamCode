@@ -109,7 +109,7 @@ Así hay tres niveles: **teacher grande** (juez caro) → **Laya especializado**
 
 | #   | Mejora                                                                                                                                                | Impacto | Esfuerzo                     |
 | --- | ----------------------------------------------------------------------------------------------------------------------------------------------------- | ------- | ---------------------------- |
-| 1   | **Panel "Sunsam Mesh" en Settings** (estado de peers, umbral, toggles de feedback) leyendo `/sunsam/status`                                           | Alto    | Medio                        |
+| 1   | ✅ **Panel "Sunsam Mesh" en Settings** (estado de peers, umbral, toggles de feedback) leyendo `/sunsam/status` — hecho en 4.0.0-sunsam.5               | Alto    | Medio                        |
 | 2   | **Escalado automático**: si el SLM local devuelve tool-calls inválidos o el usuario reintenta, re-enviar al swarm y etiquetar `localSufficient=false` | Alto    | Medio                        |
 | 3   | **Evaluación en sombra**: una fracción de peticiones locales también va al swarm y Laya (`noul`) juzga si eran equivalentes → etiquetas automáticas   | Alto    | Medio                        |
 | 4   | **Speculative decoding en red**: el SLM local propone y el modelo grande verifica (vLLM)                                                              | Alto    | Alto                         |

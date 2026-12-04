@@ -36,8 +36,11 @@ Sunsam Code는 [ZCode](https://github.com/zai-org/ZCode)(Z.ai)의 오픈 소스 
 
 앱은 이 Releases에서 **스스로 업데이트**됩니다. Windows와 Linux AppImage에서는 업데이트 버튼이 나타나고(시작 시, 매시간 또는 _도움말 → 업데이트 확인_), macOS에서는 새 `.dmg`를 내려받으세요.
 
-## 4.0.0-sunsam.4의 새 기능
+## 4.0.0-sunsam.5의 새 기능
 
+- **Google Orchestrator 모델**: Google AI Pro 또는 Ultra 요금제에서는 Orchestrator 모델(Neon, Carbon, Argon)이 Google 계정 카드에 표시됩니다. 큰 플래너가 탐색하고 계획을 세우며, 더 빠른 실행 모델(기본 Gemini 4 Hydrogen)이 같은 턴 안에서 편집, 빌드, 테스트를 수행하므로 모델을 바꿀 필요가 없습니다. 플래너의 계획은 이제 이해하기 어려운 도구 카드 대신 추론 블록에 표시됩니다.
+- **의사결정 모델(Laya · Unsloth)**: 모델 설정 → 공급자 추가 → 의사결정 모델에서 Unsloth Studio의 Decision API를 연결합니다. 에이전트는 `decide` 도구(내장 MCP 서버 `sunsam-decision`)를 받아 예/아니요, 선택, 점수 질문에 보정된 확률을 얻고, Gemini를 포함한 어떤 채팅 모델로도 텍스트를 분류, 라우팅, 필터링, 평가할 수 있습니다.
+- **설정의 Sunsam Mesh 패널**: 모델 설정 → 공급자 추가 → Sunsam Mesh에서 게이트웨이 실행 여부, 컴퓨터 상태, 라우터 보정과 권장 임계값을 확인하고, 임계값, 분류기(휴리스틱 또는 Laya, Unsloth의 Laya 포함), 피드백 옵션을 바꿀 수 있습니다. 이제 Sunsam Mesh는 Unsloth의 Laya를 라우터로 사용할 수도 있습니다(`router.laya.model`).
 - **Google에서 내 MCP 서버 사용**: 이제 Google(Antigravity) 모델이 Antigravity에 설치된 플러그인과 함께 Sunsam에서 활성화한 MCP 서버를 사용할 수 있습니다. Antigravity에 이미 있는 서버는 중복되지 않으며, 프로젝트 서버, Sunsam만 인증할 수 있는 연결, Antigravity 브리지 자체는 제외됩니다.
 - **Google 사용량 한눈에 보기**: Google(Antigravity) 모델을 선택하면 채팅의 컨텍스트 팝오버와 모델 설정의 Google 계정 카드에 모델 그룹별 남은 요금제 사용량(주간 및 5시간 한도), 갱신 시점, AI 크레딧이 표시됩니다. Antigravity CLI에서 로컬로 읽으며 할당량을 쓰지 않습니다. Google 모델의 캐시 적중률 표시도 수정했습니다.
 - **새 공급자: Google (Antigravity)**: 공식 Antigravity CLI(`agy`)를 통해 Google 구독 모델(Gemini 및 요금제에 포함된 다른 모델)을 Sunsam 안에서 바로 사용하세요. 모델 설정 → 공급자 추가 → Google (Antigravity)에서 추가하고 Google로 로그인하면 요금제와 계정에서 제공하는 모델을 볼 수 있습니다. Gemini는 Antigravity 도구(파일, 명령, 웹 검색, Antigravity 플러그인)로 작업하며, 무언가를 편집하거나 실행하기 전에 채팅에서 허락을 구합니다.
