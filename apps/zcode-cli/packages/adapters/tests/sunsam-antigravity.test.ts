@@ -173,6 +173,10 @@ describe("Sunsam Antigravity provider", () => {
     expect(isHandoffTool("enter_plan_mode")).toBe(true);
     expect(isHandoffTool("write_file")).toBe(false);
     expect(isHandoffTool("plan_mode_helper")).toBe(false);
+    // Nombres parecidos de otras herramientas (p. ej. de un servidor MCP) siguen viéndose en el chat.
+    expect(isHandoffTool("mcp_exit_plan_mode")).toBe(false);
+    expect(isHandoffTool("my_plan_mode")).toBe(false);
+    expect(isHandoffTool("EXIT_PLAN_MODE")).toBe(false);
     process.env.SUNSAM_LOCALE = "en-US";
     expect(handoffNote("exit_plan_mode", { plan: "1. Do it" })).toContain(
       "**Orchestrator plan**\n\n1. Do it\n\n_The executor takes over._",

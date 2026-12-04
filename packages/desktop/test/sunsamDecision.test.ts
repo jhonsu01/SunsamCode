@@ -1,7 +1,7 @@
 // Sunsam: modelos de decisión (Laya vía Unsloth). El servidor MCP `sunsam-decision` se ejecuta de verdad
 // con Node contra una Decision API simulada; la configuración se guarda en carpetas temporales.
 import { spawn } from "node:child_process";
-import { mkdtempSync, readFileSync, writeFileSync, mkdirSync } from "node:fs";
+import { mkdtempSync, readFileSync, statSync, writeFileSync, mkdirSync } from "node:fs";
 import { createServer, type IncomingMessage, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
@@ -10,7 +10,14 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
 vi.mock("electron", () => ({ ipcMain: { handle: vi.fn() } }));
 
-const { saveSunsamDecision, readSunsamDecisionStatus, sunsamDecisionPaths, testSunsamDecision } = await import(
+const {
+  refreshSunsamDecisionRegistration,
+  saveSunsamDecision,
+  readSunsamDecisionStatus,
+  sunsamDecisionPaths,
+  sunsamDecisionRuntime,
+  testSunsamDecision,
+} = await import(
   "../src/main/sunsamDecisionIpc.js"
 );
 const { SUNSAM_DECISION_MCP_SERVER_SOURCE } = await import("../src/main/sunsamDecisionMcpServer.js");
@@ -38,6 +45,11 @@ beforeAll(async () => {
         return;
       }
       const body = JSON.parse(raw) as { model?: string; questions: Record<string, { type: string }> };
+      if (body.questions.reject400) {
+        response.writeHead(400, { "content-type": "application/json" });
+        response.end(JSON.stringify({ detail: { error_type: "invalid_request_error", message: 'Noul "reject400" criteria may only have "true" and "false"' } }));
+        return;
+      }
       seen.push({ auth: request.headers.authorization, body });
       const answers = Object.fromEntries(
         Object.entries(body.questions).map(([name, question]) => [
@@ -132,6 +144,48 @@ describe("Sunsam decision models", () => {
     expect((await readSunsamDecisionStatus(paths)).registered).toBe(false);
   });
 
+  it("guarda la clave con permisos privados (Linux/macOS)", async () => {
+    if (process.platform === "win32") return;
+    const home = mkdtempSync(join(tmpdir(), "sunsam-decision-mode-"));
+    const paths = sunsamDecisionPaths(home);
+    await saveSunsamDecision({ enabled: false, url: baseUrl, apiKey: "sk-unsloth-test", model: "laya" }, paths, {
+      command: process.execPath,
+      env: {},
+    });
+    expect(statSync(paths.config).mode & 0o777).toBe(0o600);
+    expect(statSync(paths.dir).mode & 0o777).toBe(0o700);
+  });
+
+  it("usa la ruta absoluta del ejecutable de Sunsam, nunca el node del PATH", () => {
+    const original = process.env.APPIMAGE;
+    try {
+      delete process.env.APPIMAGE;
+      expect(sunsamDecisionRuntime()).toEqual({ command: process.execPath, env: { ELECTRON_RUN_AS_NODE: "1" } });
+      process.env.APPIMAGE = "/home/u/Apps/Sunsam-Code.AppImage";
+      expect(sunsamDecisionRuntime().command).toBe("/home/u/Apps/Sunsam-Code.AppImage");
+    } finally {
+      if (original === undefined) delete process.env.APPIMAGE;
+      else process.env.APPIMAGE = original;
+    }
+  });
+
+  it("al arrancar renueva la ruta del ejecutable solo si la herramienta está activa", async () => {
+    const home = mkdtempSync(join(tmpdir(), "sunsam-decision-refresh-"));
+    const paths = sunsamDecisionPaths(home);
+    const old = { command: "/viejo/Sunsam Code", env: { ELECTRON_RUN_AS_NODE: "1" } };
+    const current = { command: "/nuevo/Sunsam Code", env: { ELECTRON_RUN_AS_NODE: "1" } };
+    await saveSunsamDecision({ enabled: true, url: baseUrl, model: "laya" }, paths, old);
+    expect(await refreshSunsamDecisionRegistration(paths, current)).toBe(true);
+    expect(JSON.parse(readFileSync(paths.userMcpConfig, "utf8")).mcp.servers["sunsam-decision"].command).toBe(
+      "/nuevo/Sunsam Code",
+    );
+    await saveSunsamDecision({ enabled: false, url: baseUrl, model: "laya" }, paths, old);
+    expect(await refreshSunsamDecisionRegistration(paths, current)).toBe(false);
+    expect(JSON.parse(readFileSync(paths.userMcpConfig, "utf8")).mcp.servers["sunsam-decision"].command).toBe(
+      "/viejo/Sunsam Code",
+    );
+  });
+
   it("no crea la entrada si nunca se activó", async () => {
     const home = mkdtempSync(join(tmpdir(), "sunsam-decision-off-"));
     const paths = sunsamDecisionPaths(home);
@@ -147,7 +201,7 @@ describe("Sunsam decision models", () => {
     writeFileSync(config, JSON.stringify({ url: baseUrl, apiKey: "sk-unsloth-test", model: "laya-typed-decisions" }));
     const questions = {
       team: { type: "choice", instructions: "Which team?", criteria: { billing: "refunds", technical: "bugs" } },
-      refund: { type: "noul", instructions: "Refund?" },
+      refund: { type: "noul", instructions: "Refund?", criteria: { true: "asks for money back", false: "only asks a question" } },
     };
     const replies = await runMcp(script, config, [
       { jsonrpc: "2.0", id: 1, method: "initialize", params: { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "t", version: "1" } } },
@@ -155,6 +209,8 @@ describe("Sunsam decision models", () => {
       { jsonrpc: "2.0", id: 2, method: "tools/list" },
       { jsonrpc: "2.0", id: 3, method: "tools/call", params: { name: "decide", arguments: { text: "Charged twice, refund please", questions } } },
       { jsonrpc: "2.0", id: 4, method: "tools/call", params: { name: "decide", arguments: { text: "x", questions: { bad: { type: "score", instructions: "?", criteria: ["one"] } } } } },
+      { jsonrpc: "2.0", id: 5, method: "tools/call", params: { name: "decide", arguments: { text: "x", questions: { yn: { type: "noul", instructions: "?", criteria: { yes: "a", no: "b" } } } } } },
+      { jsonrpc: "2.0", id: 6, method: "tools/call", params: { name: "decide", arguments: { text: "x", questions: { reject400: { type: "noul", instructions: "?" } } } } },
     ]);
     const byId = Object.fromEntries(replies.map((reply) => [reply.id, reply]));
     expect(byId[1].result.serverInfo.name).toBe("sunsam-decision");
@@ -170,6 +226,12 @@ describe("Sunsam decision models", () => {
     // Preguntas mal formadas: error de herramienta claro, sin llamar a Unsloth.
     expect(byId[4].result.isError).toBe(true);
     expect(byId[4].result.content[0].text).toContain("2-10 level labels");
+    // Criterios de sí/no: solo "true" y "false", como exige Unsloth.
+    expect(byId[5].result.isError).toBe(true);
+    expect(byId[5].result.content[0].text).toContain('"true" and "false"');
+    // Un rechazo 400 de Unsloth llega al modelo con su explicación, para que corrija la pregunta.
+    expect(byId[6].result.isError).toBe(true);
+    expect(byId[6].result.content[0].text).toContain('Noul "reject400" criteria may only have');
   });
 
   it("explica cómo activarlo si Unsloth no sirve la Decision API", { timeout: 20_000 }, async () => {

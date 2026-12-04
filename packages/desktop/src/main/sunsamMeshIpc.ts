@@ -3,7 +3,7 @@
  * opciones del router y del feedback de `~/.sunsam/mesh.json` (o `SUNSAM_MESH_CONFIG`).
  * Mesh lee la configuración al arrancar: el panel avisa de que hay que reiniciarlo.
  */
-import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
+import { chmod, mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import { homedir } from "node:os";
 import { dirname, join } from "node:path";
 import { ipcMain } from "electron";
@@ -133,10 +133,12 @@ export async function saveSunsamMeshSettings(
   if (raw.kind === "invalid") return { ok: false, error: "invalid-json" };
   const next = applySunsamMeshSettings(raw.kind === "ok" ? raw.value : {}, settings);
   try {
-    await mkdir(dirname(path), { recursive: true });
+    // mesh.json puede llevar claves (server, peers, Laya): carpeta 0700 y archivo 0600 en Linux/macOS.
+    await mkdir(dirname(path), { recursive: true, mode: 0o700 });
     const temp = `${path}.${process.pid}.tmp`;
-    await writeFile(temp, `${JSON.stringify(next, null, 2)}\n`, "utf8");
+    await writeFile(temp, `${JSON.stringify(next, null, 2)}\n`, { encoding: "utf8", mode: 0o600 });
     await rename(temp, path);
+    await chmod(path, 0o600).catch(() => undefined);
   } catch {
     return { ok: false, error: "write-failed" };
   }

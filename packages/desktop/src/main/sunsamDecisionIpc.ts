@@ -4,9 +4,8 @@
  * configuración MCP de usuario (`~/.zcode/cli/config.json`), que el agente recarga sola.
  * La clave solo vive en `~/.zcode/v2/sunsam-decision/config.json`: el servidor MCP la lee de ahí.
  */
-import { execFile } from "node:child_process";
 import { existsSync } from "node:fs";
-import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
+import { chmod, mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import { homedir } from "node:os";
 import { dirname, join } from "node:path";
 import { ipcMain } from "electron";
@@ -54,27 +53,26 @@ async function readJson(path: string): Promise<Record<string, unknown> | undefin
   }
 }
 
-/** Escritura atómica: un lector nunca ve el archivo a medias. */
-async function writeJsonAtomic(path: string, value: unknown): Promise<void> {
-  await mkdir(dirname(path), { recursive: true });
+/**
+ * Escritura atómica: un lector nunca ve el archivo a medias. Con `secret`, carpeta 0700 y archivo 0600
+ * (en Windows la carpeta de usuario ya es privada y los modos POSIX no aplican).
+ */
+async function writeJsonAtomic(path: string, value: unknown, secret = false): Promise<void> {
+  await mkdir(dirname(path), { recursive: true, ...(secret ? { mode: 0o700 } : {}) });
   const temp = `${path}.${process.pid}.tmp`;
-  await writeFile(temp, `${JSON.stringify(value, null, 2)}\n`, "utf8");
+  await writeFile(temp, `${JSON.stringify(value, null, 2)}\n`, { encoding: "utf8", ...(secret ? { mode: 0o600 } : {}) });
   await rename(temp, path);
+  if (secret) await chmod(path, 0o600).catch(() => undefined);
 }
 
-function nodeMajor(): Promise<number> {
-  return new Promise((resolve) => {
-    execFile("node", ["--version"], { encoding: "utf8", timeout: 5000, windowsHide: true }, (error, stdout) =>
-      resolve(error ? 0 : Number(/^v(\d+)/u.exec(stdout.trim())?.[1] ?? 0)),
-    );
-  });
-}
-
-/** `node` del sistema si tiene `fetch` (18+); si no, el Node embebido de Electron. */
-async function resolveNodeRuntime(): Promise<{ command: string; env: Record<string, string> }> {
-  return (await nodeMajor()) >= 18
-    ? { command: "node", env: {} }
-    : { command: process.execPath, env: { ELECTRON_RUN_AS_NODE: "1" } };
+/**
+ * Ejecutable con ruta absoluta para el servidor MCP: el de Sunsam en modo Node (Electron trae `fetch`).
+ * Nunca el `node` del PATH, que podría resolverse a un binario plantado en la carpeta de trabajo.
+ * En la AppImage de Linux, `process.execPath` cambia en cada arranque: se usa la ruta fija del AppImage.
+ */
+export function sunsamDecisionRuntime(): { command: string; env: Record<string, string> } {
+  const appImage = process.env.APPIMAGE?.trim();
+  return { command: appImage || process.execPath, env: { ELECTRON_RUN_AS_NODE: "1" } };
 }
 
 function mcpServers(config: Record<string, unknown> | undefined): Record<string, Record<string, unknown>> {
@@ -144,14 +142,34 @@ export async function saveSunsamDecision(
 ): Promise<SunsamDecisionSaveResult> {
   const config = normalizeSunsamDecisionConfig(input);
   if (!sunsamDecisionEndpoint(config.url)) return { ok: false, error: "invalid-url" };
-  await mkdir(paths.dir, { recursive: true });
-  await writeJsonAtomic(paths.config, config);
+  await mkdir(paths.dir, { recursive: true, mode: 0o700 });
+  await writeJsonAtomic(paths.config, config, true);
   await writeFile(paths.server, SUNSAM_DECISION_MCP_SERVER_SOURCE, "utf8");
-  await upsertSunsamDecisionMcpServer(paths, config.enabled, runtime ?? (await resolveNodeRuntime()));
+  await upsertSunsamDecisionMcpServer(paths, config.enabled, runtime ?? sunsamDecisionRuntime());
   return { ok: true, status: await readSunsamDecisionStatus(paths) };
 }
 
+/**
+ * Al arrancar, si la herramienta está activa, rehace el servidor y su entrada MCP: la ruta del
+ * ejecutable cambia al actualizar Sunsam (y en cada arranque de la AppImage).
+ */
+export async function refreshSunsamDecisionRegistration(
+  paths = sunsamDecisionPaths(),
+  runtime = sunsamDecisionRuntime(),
+): Promise<boolean> {
+  const status = await readSunsamDecisionStatus(paths);
+  if (!status.config.enabled) return false;
+  await writeFile(paths.server, SUNSAM_DECISION_MCP_SERVER_SOURCE, "utf8");
+  await upsertSunsamDecisionMcpServer(paths, true, runtime);
+  return true;
+}
+
 export function registerSunsamDecisionIpcHandlers(logger: Logger): void {
+  void refreshSunsamDecisionRegistration().catch((error: unknown) =>
+    logger.warn("[sunsam-decision] no se pudo renovar el servidor MCP", {
+      error: error instanceof Error ? error.message : String(error),
+    }),
+  );
   ipcMain.handle(SUNSAM_DECISION_CHANNELS.status, () => readSunsamDecisionStatus());
   ipcMain.handle(SUNSAM_DECISION_CHANNELS.test, (_event, config: SunsamDecisionConfig) => testSunsamDecision(config));
   ipcMain.handle(SUNSAM_DECISION_CHANNELS.save, async (_event, config: SunsamDecisionConfig) => {

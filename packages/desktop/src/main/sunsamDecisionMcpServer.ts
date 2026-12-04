@@ -17,8 +17,10 @@ const TOOL = {
     "Ask a local decision model (Laya, served by Unsloth Studio) for calibrated probabilities about a text. " +
     "Use it to classify, route, filter, tag or score text (tickets, emails, logs, diffs, user requests) " +
     "instead of guessing. Each question is one of: 'noul' (yes/no, returns P(yes) 0..1), 'choice' (pick one " +
-    "option; returns a probability per option) or 'score' (rate on an ordered scale of 2-10 levels). Act on the " +
-    "probabilities, not on 'confidence'. Up to 64 questions per call, up to 255 options per choice.",
+    "option; returns a probability per option) or 'score' (rate on an ordered scale of 2-10 levels). Always give " +
+    "criteria: they make the answers much more accurate (for a yes/no question, describe when it is true and " +
+    "when it is false). Act on the probabilities, not on 'confidence'. Up to 64 questions per call, up to 255 " +
+    "options per choice.",
   inputSchema: {
     type: "object",
     properties: {
@@ -28,7 +30,8 @@ const TOOL = {
         description:
           "Map of question name to question. Example: {\"team\": {\"type\": \"choice\", \"instructions\": \"Which team should handle this?\", " +
           "\"criteria\": {\"billing\": \"invoices, refunds\", \"technical\": \"bugs, errors\"}}, \"refund\": {\"type\": \"noul\", " +
-          "\"instructions\": \"Does the customer ask for a refund?\"}, \"urgency\": {\"type\": \"score\", \"instructions\": \"How urgent?\", " +
+          "\"instructions\": \"Does the customer ask for a refund?\", \"criteria\": {\"true\": \"asks for money back\", \"false\": \"only reports " +
+          "a problem or asks a question\"}}, \"urgency\": {\"type\": \"score\", \"instructions\": \"How urgent?\", " +
           "\"criteria\": [\"not urgent\", \"soon\", \"today\"]}}",
         additionalProperties: {
           type: "object",
@@ -36,7 +39,9 @@ const TOOL = {
             type: { type: "string", enum: ["noul", "choice", "score"] },
             instructions: { type: "string" },
             criteria: {
-              description: "choice: object option -> description. score: array of level labels, lowest first.",
+              description:
+                "noul: object with only the keys \"true\" and \"false\" (when the answer is yes / no). " +
+                "choice: object option -> description. score: array of level labels, lowest first.",
             },
           },
           required: ["type", "instructions"],
@@ -93,6 +98,11 @@ function checkQuestions(questions) {
     if (!q || typeof q !== "object") return "Question '" + name + "' must be an object.";
     if (q.type !== "noul" && q.type !== "choice" && q.type !== "score") return "Question '" + name + "': type must be noul, choice or score.";
     if (typeof q.instructions !== "string" || !q.instructions.trim()) return "Question '" + name + "': instructions is required.";
+    if (q.type === "noul" && q.criteria !== undefined) {
+      const keys = q.criteria && typeof q.criteria === "object" && !Array.isArray(q.criteria) ? Object.keys(q.criteria) : null;
+      if (!keys || keys.length === 0 || keys.some(function (key) { return key !== "true" && key !== "false"; }))
+        return "Question '" + name + "': yes/no criteria must be an object with only the keys \"true\" and \"false\".";
+    }
     if (q.type === "choice" && (!q.criteria || typeof q.criteria !== "object" || Array.isArray(q.criteria) || Object.keys(q.criteria).length < 2))
       return "Question '" + name + "': a choice needs criteria with at least two options (object option -> description).";
     if (q.type === "score" && (!Array.isArray(q.criteria) || q.criteria.length < 2 || q.criteria.length > 10))
@@ -118,6 +128,18 @@ async function decide(id, args) {
   }
   if (response.status === 401 || response.status === 403)
     return toolError(id, "Unsloth rejected the API key. Copy the key from Unsloth Studio (Settings > API > Access tokens) into Sunsam, or turn on keyless access on localhost.");
+  if (response.status === 400 || response.status === 422) {
+    // Unsloth explica qué pregunta rechaza: se devuelve al modelo para que la corrija.
+    let detail = "";
+    try {
+      const body = await response.json();
+      const d = body && body.detail;
+      detail = typeof d === "string" ? d : d && typeof d.message === "string" ? d.message : "";
+    } catch (error) {
+      detail = "";
+    }
+    return toolError(id, "Unsloth rejected the request" + (detail ? ": " + detail.slice(0, 500) : ".") + " Fix the questions and try again.");
+  }
   if (!response.ok) return toolError(id, "Unsloth answered HTTP " + response.status + ". Check that the Decision API is serving requests.");
   let payload;
   try {

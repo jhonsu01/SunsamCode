@@ -357,9 +357,14 @@ export function toFriendlyError(error: unknown): Error {
   return base;
 }
 
-/** Herramientas con las que agy cambia entre planificar y ejecutar (Orchestrator, modo plan). */
+/**
+ * Herramientas con las que agy cambia entre planificar y ejecutar (Orchestrator, modo plan).
+ * Lista cerrada: un patrón más amplio dejaría ocultar del chat herramientas de terceros (p. ej. de un MCP).
+ */
+const HANDOFF_TOOLS: ReadonlySet<string> = new Set(["exit_plan_mode", "enter_plan_mode"]);
+
 export function isHandoffTool(name: string): boolean {
-  return /(^|_)plan_mode$/.test(name);
+  return HANDOFF_TOOLS.has(name);
 }
 
 /** Texto del razonamiento para un traspaso: el plan del planificador o la vuelta a planificar. */
