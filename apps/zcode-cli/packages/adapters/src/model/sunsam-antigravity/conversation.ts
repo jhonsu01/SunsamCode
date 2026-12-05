@@ -133,6 +133,8 @@ export class AgyConversation {
   parkedQuestion?: { readonly toolCallId?: string; readonly questions: readonly AgyQuestion[] };
   /** Turno de la pregunta: al responderla, agy repite la pregunta como texto numerado; se oculta. */
   private echoTurn?: AgyTurn;
+  /** La ocultación del eco dura como mucho unos segundos tras responder. */
+  private echoUntil = 0;
   /** «Permitir en esta conversación»: las siguientes peticiones se aprueban solas. */
   allowAll = false;
   /** Huella del último mensaje de usuario enviado, para no reenviarlo en un reintento. */
@@ -220,6 +222,7 @@ export class AgyConversation {
 
   startTurn(blocks: readonly unknown[], answering?: AgyTurn): AgyTurn {
     this.echoTurn = answering;
+    this.echoUntil = answering ? Date.now() + 10_000 : 0;
     const turn = new AgyTurn();
     this.turn = turn;
     this.touch();
@@ -249,7 +252,8 @@ export class AgyConversation {
     if (!update) return;
     const kind = update.sessionUpdate;
     // Texto con el que agy cierra el turno de una pregunta ya respondida («- [1] …»): no se muestra.
-    if (this.echoTurn && !this.echoTurn.ended && (kind === "agent_message_chunk" || kind === "agent_thought_chunk")) return;
+    if (this.echoTurn && (this.echoTurn.ended || Date.now() > this.echoUntil)) this.echoTurn = undefined;
+    if (this.echoTurn && (kind === "agent_message_chunk" || kind === "agent_thought_chunk")) return;
     if (kind === "config_option_update" && Array.isArray(update.configOptions)) {
       this.configOptions = update.configOptions as AgyConfigOption[];
       return;

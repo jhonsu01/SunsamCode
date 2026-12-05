@@ -123,10 +123,11 @@ export function questionsFitSelector(questions: readonly AgyQuestion[]): boolean
 export function agyQuestionInput(questions: readonly AgyQuestion[]): Record<string, unknown> {
   return {
     questions: questions.map((q) => ({
-      question: shortLine(q.question.replace(/["“”]/gu, "'"), 300),
+      // Mismo saneado que los permisos: sin comillas ni etiquetas de decisión que imiten una respuesta.
+      question: shortLine(sanitizeForQuestion(q.question), 300),
       header: "Gemini",
       multiSelect: q.multiSelect,
-      options: q.options.map((option) => ({ label: shortLine(option, 60), description: "" })),
+      options: q.options.map((option) => ({ label: shortLine(sanitizeForQuestion(option), 60), description: "" })),
     })),
   };
 }
