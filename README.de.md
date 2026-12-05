@@ -36,8 +36,9 @@ Die Installationsprogramme erscheinen unter **[Releases](https://github.com/jhon
 
 Die App **aktualisiert sich selbst** aus diesen Releases: unter Windows und mit dem Linux-AppImage erscheint die Update-Schaltfläche (beim Start, stündlich oder über _Help → Check for updates_); unter macOS das neue `.dmg` herunterladen.
 
-## Neu in 4.0.0-sunsam.5
+## Neu in 4.0.0-sunsam.6
 
+- **Klarere Google-Abfragen**: Berechtigungen zeigen eine kurze Zeile statt des ganzen Befehls samt JSON, und wenn Gemini eine Auswahl verlangt, erscheint Sunsams Auswahlfeld (Kontrollkästchen bei Mehrfachauswahl), statt mit Nummern zu antworten.
 - **Google-Orchestrator-Modelle**: Mit einem Google AI Pro- oder Ultra-Tarif erscheinen die Orchestrator-Modelle (Neon, Carbon, Argon) in der Google-Kontokarte. Ein großer Planer erkundet und schreibt den Plan, ein schnellerer Ausführer (standardmäßig Gemini 4 Hydrogen) bearbeitet, baut und testet im selben Zug, ohne Modellwechsel. Der Plan des Planers erscheint jetzt im Denkblock statt in einer kryptischen Werkzeugkarte.
 - **Entscheidungsmodelle (Laya · Unsloth)**: Modelleinstellungen → Add provider → Entscheidungsmodelle verbindet die Decision API von Unsloth Studio. Der Agent erhält das Werkzeug `decide` (integrierter MCP-Server `sunsam-decision`), das kalibrierte Wahrscheinlichkeiten für Ja/Nein-, Auswahl- und Bewertungsfragen liefert, um Text mit jedem Chatmodell zu klassifizieren, zu routen, zu filtern und zu bewerten, Gemini eingeschlossen.
 - **Sunsam-Mesh-Panel in den Einstellungen**: Modelleinstellungen → Add provider → Sunsam Mesh zeigt, ob das Gateway läuft, seine Rechner und die Kalibrierung des Routers mit vorgeschlagenem Schwellenwert, und erlaubt, Schwellenwert, Klassifikator (Heuristik oder Laya, auch von Unsloth) und Feedback-Optionen zu ändern. Sunsam Mesh kann jetzt auch Unsloths Laya als Router nutzen (`router.laya.model`).

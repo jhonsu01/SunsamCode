@@ -4,7 +4,13 @@
 import { randomUUID } from "node:crypto";
 import type { McpServerConfig } from "@zcode/contracts";
 import { readAgyPluginMcpStems, toAcpMcpServers, acpMcpFingerprint, type AcpMcpServer } from "./mcp-servers.js";
-import { AgyConversation, toFriendlyError, type AgyPermissionRequest, type AgyUsage } from "./conversation.js";
+import {
+  AgyConversation,
+  toFriendlyError,
+  type AgyPermissionRequest,
+  type AgyQuestion,
+  type AgyUsage,
+} from "./conversation.js";
 import {
   analyzeTail,
   buildPromptBlocks,
@@ -46,8 +52,10 @@ function permissionLabels() {
 function permissionQuestion(permission: AgyPermissionRequest): Record<string, unknown> {
   const labels = permissionLabels();
   const es = spanish();
-  const detail = permission.detail ? `\n\n${sanitizeForQuestion(permission.detail)}` : "";
-  const title = sanitizeForQuestion(permission.title);
+  // Una sola línea corta: el comando completo y el JSON de agy no caben en una pregunta.
+  const title = shortLine(sanitizeForQuestion(permission.title), 110);
+  const extra = permission.detail ? shortLine(sanitizeForQuestion(permission.detail), 140) : "";
+  const detail = extra && !extra.endsWith("…") && extra !== title ? ` (${extra})` : "";
   return {
     questions: [
       {
@@ -69,6 +77,53 @@ function permissionQuestion(permission: AgyPermissionRequest): Record<string, un
       },
     ],
   };
+}
+
+/** Primera línea, sin espacios repetidos y recortada con «…». */
+export function shortLine(text: string, max: number): string {
+  const line = (text.split(/\r?\n/u).find((l) => l.trim()) ?? "").replace(/\s+/gu, " ").trim();
+  return line.length > max ? `${line.slice(0, max - 1).trimEnd()}…` : line;
+}
+
+/** El selector de Sunsam admite 1-4 preguntas con 2-4 opciones distintas cada una. */
+export function questionsFitSelector(questions: readonly AgyQuestion[]): boolean {
+  return (
+    questions.length >= 1 &&
+    questions.length <= 4 &&
+    questions.every((q) => {
+      const labels = q.options.map((o) => shortLine(o, 60).toLowerCase());
+      return (
+        q.options.length >= 2 && q.options.length <= 4 && new Set(labels).size === labels.length && !labels.includes("other")
+      );
+    })
+  );
+}
+
+/** Pregunta de Gemini como AskUserQuestion: casillas si agy pide selección múltiple. */
+export function agyQuestionInput(questions: readonly AgyQuestion[]): Record<string, unknown> {
+  return {
+    questions: questions.map((q) => ({
+      question: shortLine(q.question.replace(/["“”]/gu, "'"), 300),
+      header: "Gemini",
+      multiSelect: q.multiSelect,
+      options: q.options.map((option) => ({ label: shortLine(option, 60), description: "" })),
+    })),
+  };
+}
+
+/** Texto para agy con lo que eligió el usuario; agy toma el siguiente mensaje como respuesta. */
+export function agyQuestionAnswer(output: unknown, questions: readonly AgyQuestion[]): string {
+  const text = toolResultText(output);
+  const answers = [...text.matchAll(/"([^"]*)"="([^"]*)"/gu)].map((m) => ({ question: m[1]!, answer: m[2]! }));
+  if (answers.length === 0)
+    return spanish() ? "No elegí ninguna opción; sigue con tu mejor criterio." : "I did not pick an option; use your best judgment.";
+  if (questions.length <= 1 && answers.length === 1) return answers[0]!.answer;
+  return answers.map((a) => `${a.question}: ${a.answer}`).join("\n");
+}
+
+/** Pregunta de Gemini como texto (cuando el selector no la admite): se responde escribiendo. */
+function questionAsText(questions: readonly AgyQuestion[]): string {
+  return questions.map((q) => [q.question, ...q.options.map((o, i) => `${i + 1}. ${o}`)].join("\n")).join("\n\n");
 }
 
 const ALL_LABELS = [
@@ -222,7 +277,20 @@ export class AntigravityLanguageModel {
     let turn = conversation.turn;
     const parked = conversation.parked;
     const answer = parked && tail.toolResults.find((r) => r.toolCallId === parked.toolCallId);
-    if (!auxiliary && parked && answer && turn && !turn.ended) {
+    const question = conversation.parkedQuestion;
+    if (!auxiliary && question && turn && !turn.ended) {
+      // agy dejó la pregunta abierta: el siguiente session/prompt es la respuesta (la elegida en el
+      // selector, o lo que el usuario escribió). No se cancela el turno de la pregunta.
+      const picked = question.toolCallId
+        ? tail.toolResults.find((r) => r.toolCallId === question.toolCallId)
+        : undefined;
+      conversation.parkedQuestion = undefined;
+      const blocks = picked
+        ? [{ type: "text", text: agyQuestionAnswer(picked.output, question.questions) }]
+        : buildPromptBlocks(options.prompt, tail, false);
+      conversation.lastPromptFingerprint = fingerprint(tail);
+      turn = conversation.startTurn(blocks, turn);
+    } else if (!auxiliary && parked && answer && turn && !turn.ended) {
       const decision = readDecision(answer.output);
       if (decision === "session") conversation.allowAll = true;
       if (decision === "reject") turn.rejected.push(parked.permission.title);
@@ -236,6 +304,7 @@ export class AntigravityLanguageModel {
         while (!turn.ended && Date.now() < deadline) await turn.next(AbortSignal.timeout(1000));
       }
       conversation.parked = undefined;
+      conversation.parkedQuestion = undefined;
       await conversation.configure(this.modelId, this.reasoningLevel);
       const blocks = auxiliary
         ? [{ type: "text", text: renderStandalonePrompt(options.prompt) }]
@@ -340,6 +409,35 @@ export class AntigravityLanguageModel {
                 controller.enqueue({
                   type: "finish",
                   finishReason: { unified: "tool-calls", raw: "permission" },
+                  usage: toUsage(undefined),
+                });
+                controller.close();
+                return;
+              }
+              case "question": {
+                closeAll();
+                if (auxiliary || !canAsk || !questionsFitSelector(event.questions)) {
+                  // Sin selector: la pregunta se muestra como texto y la respuesta escrita la contesta.
+                  conversation.parkedQuestion = { questions: event.questions };
+                  const id = randomUUID();
+                  controller.enqueue({ type: "text-start", id });
+                  controller.enqueue({ type: "text-delta", id, delta: questionAsText(event.questions) });
+                  controller.enqueue({ type: "text-end", id });
+                  controller.enqueue({ type: "finish", finishReason: finishReason("end_turn"), usage: toUsage(undefined) });
+                  controller.close();
+                  return;
+                }
+                const toolCallId = `agy_question_${randomUUID()}`;
+                conversation.parkedQuestion = { toolCallId, questions: event.questions };
+                controller.enqueue({
+                  type: "tool-call",
+                  toolCallId,
+                  toolName: ASK_TOOL_NAME,
+                  input: JSON.stringify(agyQuestionInput(event.questions)),
+                });
+                controller.enqueue({
+                  type: "finish",
+                  finishReason: { unified: "tool-calls", raw: "question" },
                   usage: toUsage(undefined),
                 });
                 controller.close();

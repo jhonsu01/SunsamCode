@@ -9,6 +9,8 @@ import {
   closeAllAntigravityConversations,
   createAntigravityProvider,
   isAntigravityBaseUrl,
+  questionsFitSelector,
+  shortLine,
   readDecision,
   toUsage,
 } from "../src/model/sunsam-antigravity/language-model.js";
@@ -166,6 +168,46 @@ describe("Sunsam Antigravity provider", () => {
     expect(tools.some((input) => input.includes("Create calc.py"))).toBe(false);
     expect(second.parts.filter((p) => p.type === "tool-result")).toHaveLength(2);
     expect(second.text).toContain("Tests OK.");
+  });
+
+  it("una pregunta de Gemini es un selector con casillas y la elección vuelve a agy", async () => {
+    const user = { role: "user" as const, content: "colores SCRIPT:ASKQ" };
+    const first = await run([user], "s-askq");
+    const ask = first.parts.find((p) => p.type === "tool-call" && p.toolName === "AskUserQuestion");
+    const input = ask!.input as { questions: Array<{ question: string; multiSelect: boolean; options: Array<{ label: string }> }> };
+    expect(input.questions[0]).toMatchObject({ question: "Which colors?", multiSelect: true });
+    expect(input.questions[0]!.options.map((o) => o.label)).toEqual(["red", "green", "blue"]);
+    const second = await run(
+      [
+        user,
+        { role: "assistant", content: [{ type: "tool-call", toolCallId: String(ask!.toolCallId), toolName: "AskUserQuestion", input }] },
+        {
+          role: "tool",
+          content: [
+            {
+              type: "tool-result",
+              toolCallId: String(ask!.toolCallId),
+              toolName: "AskUserQuestion",
+              output: { type: "text", value: 'User has answered your questions: "Which colors?"="red, blue". You can now continue.' },
+            },
+          ],
+        },
+      ],
+      "s-askq",
+    );
+    // agy recibe la elección como el siguiente mensaje y no se ve la lista numerada que repite.
+    expect(second.text).toContain("Recibí: red, blue");
+    expect(second.text).not.toContain("- [1]");
+    const prompts = recorded().filter((e) => e.method === "session/prompt" && JSON.stringify(e.params).includes("red, blue"));
+    expect(prompts).toHaveLength(1);
+  });
+
+  it("el permiso se pregunta en una línea corta, sin el comando entero", () => {
+    expect(shortLine("Get-ChildItem -Force\nWrite-Output '=== GIT ==='", 110)).toBe("Get-ChildItem -Force");
+    expect(shortLine("x".repeat(200), 20)).toBe(`${"x".repeat(19)}…`);
+    expect(questionsFitSelector([{ question: "?", options: ["a"], multiSelect: false }])).toBe(false);
+    expect(questionsFitSelector([{ question: "?", options: ["a", "b", "c", "d", "e"], multiSelect: false }])).toBe(false);
+    expect(questionsFitSelector([{ question: "?", options: ["a", "b"], multiSelect: true }])).toBe(true);
   });
 
   it("reconoce las herramientas de traspaso del Orchestrator", () => {

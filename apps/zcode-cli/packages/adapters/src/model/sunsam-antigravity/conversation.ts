@@ -30,8 +30,28 @@ export type AgyTurnEvent =
       readonly output: string;
     }
   | { readonly kind: "permission"; readonly permission: AgyPermissionRequest }
+  /** Gemini pregunta al usuario (herramienta ask_question de agy): opciones para elegir. */
+  | { readonly kind: "question"; readonly id: string; readonly questions: readonly AgyQuestion[] }
   | { readonly kind: "end"; readonly stopReason: string; readonly usage?: AgyUsage }
   | { readonly kind: "error"; readonly error: Error };
+
+export interface AgyQuestion {
+  readonly question: string;
+  readonly options: readonly string[];
+  readonly multiSelect: boolean;
+}
+
+/** Lee las preguntas de una llamada ask_question de agy; vacío si no tienen la forma esperada. */
+export function readAgyQuestions(input: unknown): AgyQuestion[] {
+  const list = (input as { questions?: unknown } | undefined)?.questions;
+  if (!Array.isArray(list)) return [];
+  return list.flatMap((item) => {
+    const q = item as { question?: unknown; options?: unknown; is_multi_select?: unknown };
+    if (typeof q.question !== "string" || !Array.isArray(q.options)) return [];
+    const options = q.options.filter((o): o is string => typeof o === "string" && o.trim().length > 0);
+    return [{ question: q.question.trim(), options, multiSelect: q.is_multi_select === true }];
+  });
+}
 
 export interface AgyUsage {
   readonly inputTokens?: number;
@@ -62,6 +82,8 @@ export class AgyTurn {
   ended = false;
   /** Llamadas de agy aún sin resultado; sobreviven a un permiso aparcado entre streams. */
   readonly pendingTools = new Map<string, { readonly name: string; readonly input: unknown }>();
+  /** Llamadas ask_question ya convertidas en pregunta para el usuario. */
+  readonly questions = new Set<string>();
   /** Llamadas de traspaso del Orchestrator ya mostradas como razonamiento. */
   readonly handoffs = new Set<string>();
   /** Acciones rechazadas en este turno, para explicarlo si agy termina sin texto. */
@@ -104,6 +126,13 @@ export class AgyConversation {
   configOptions: readonly AgyConfigOption[] = [];
   turn?: AgyTurn;
   parked?: { readonly toolCallId: string; readonly permission: AgyPermissionRequest };
+  /**
+   * Pregunta de Gemini pendiente. agy la deja abierta hasta el siguiente session/prompt, que toma
+   * como respuesta; `toolCallId` es el del selector de Sunsam (ausente si se mostró como texto).
+   */
+  parkedQuestion?: { readonly toolCallId?: string; readonly questions: readonly AgyQuestion[] };
+  /** Turno de la pregunta: al responderla, agy repite la pregunta como texto numerado; se oculta. */
+  private echoTurn?: AgyTurn;
   /** «Permitir en esta conversación»: las siguientes peticiones se aprueban solas. */
   allowAll = false;
   /** Huella del último mensaje de usuario enviado, para no reenviarlo en un reintento. */
@@ -189,7 +218,8 @@ export class AgyConversation {
     if (result?.configOptions) this.configOptions = result.configOptions;
   }
 
-  startTurn(blocks: readonly unknown[]): AgyTurn {
+  startTurn(blocks: readonly unknown[], answering?: AgyTurn): AgyTurn {
+    this.echoTurn = answering;
     const turn = new AgyTurn();
     this.turn = turn;
     this.touch();
@@ -218,6 +248,8 @@ export class AgyConversation {
     const update = (params as { update?: Record<string, unknown> } | undefined)?.update;
     if (!update) return;
     const kind = update.sessionUpdate;
+    // Texto con el que agy cierra el turno de una pregunta ya respondida («- [1] …»): no se muestra.
+    if (this.echoTurn && !this.echoTurn.ended && (kind === "agent_message_chunk" || kind === "agent_thought_chunk")) return;
     if (kind === "config_option_update" && Array.isArray(update.configOptions)) {
       this.configOptions = update.configOptions as AgyConfigOption[];
       return;
@@ -230,6 +262,13 @@ export class AgyConversation {
     else if (kind === "tool_call") {
       const id = String(update.toolCallId);
       const name = String(update.name ?? update.kind ?? "tool");
+      if (name === "ask_question") {
+        if (!turn.questions.has(id)) {
+          turn.questions.add(id);
+          turn.push({ kind: "question", id, questions: readAgyQuestions(update.rawInput ?? update.args) });
+        }
+        return;
+      }
       if (isHandoffTool(name)) {
         // Orchestrator: el planificador entrega el plan y el ejecutor sigue en el mismo turno.
         if (!turn.handoffs.has(id)) {
@@ -246,6 +285,8 @@ export class AgyConversation {
         input: update.rawInput ?? update.args ?? {},
       });
       if (update.status === "completed" || update.status === "failed") this.pushToolResult(turn, update);
+    } else if (kind === "tool_call_update" && String(update.name ?? "") === "ask_question") {
+      return;
     } else if (kind === "tool_call_update" && (update.status === "completed" || update.status === "failed")) {
       if (turn.handoffs.has(String(update.toolCallId)) || isHandoffTool(String(update.name ?? ""))) return;
       this.pushToolResult(turn, update);

@@ -168,6 +168,17 @@ async function runPrompt(id, params) {
   const sid = params.sessionId;
   openPrompts.set(sid, { id });
   const text = (params.prompt || []).map((part) => (part && part.type === 'text' ? part.text : '')).join(' ');
+  // ask_question pendiente: como agy 1.5.20, el nuevo prompt es la respuesta; antes se cierra el turno
+  // de la pregunta repitiéndola como texto numerado.
+  if (state.pendingQuestion) {
+    const pendingQuestion = state.pendingQuestion;
+    state.pendingQuestion = undefined;
+    update(sid, { sessionUpdate: 'agent_message_chunk', content: { type: 'text', text: 'Which colors?\n- [1] red\n- [2] green\n- [3] blue\n' } });
+    update(sid, { sessionUpdate: 'tool_call_update', toolCallId: 'ask1', name: 'ask_question', status: 'completed', kind: 'other' });
+    pendingQuestion();
+    await sleep(20);
+    openPrompts.set(sid, { id });
+  }
   const script = (text.match(/SCRIPT:(\w+)/) || [])[1] || env.MOCK_AGY_SCRIPT || 'TEXT';
   const done = (stopReason = 'end_turn') => reply({ stopReason, _meta: { usage: { inputTokens: 12, outputTokens: 34 } } });
   const say = (message) => update(sid, { sessionUpdate: 'agent_message_chunk', content: { type: 'text', text: message } });
@@ -227,6 +238,13 @@ async function runPrompt(id, params) {
       update(sid, { sessionUpdate: 'tool_call_update', toolCallId: 'plan1', name: 'exit_plan_mode', status: 'completed', kind: 'other', title: 'Run exit_plan_mode' });
       const ran = await runTool(sid, 'execute', 'python -m unittest', 2);
       say(ran ? 'Tests OK.' : 'Tests not run.');
+      return done();
+    }
+    case 'ASKQ': {
+      const questions = [{ question: 'Which colors?', options: ['red', 'green', 'blue'], is_multi_select: true }];
+      update(sid, { sessionUpdate: 'tool_call', toolCallId: 'ask1', name: 'ask_question', args: { questions }, rawInput: { questions }, status: 'in_progress', kind: 'other', title: 'Run ask_question' });
+      update(sid, { sessionUpdate: 'tool_call_update', toolCallId: 'ask1', name: 'ask_question', status: 'pending', kind: 'other' });
+      await new Promise((resolve) => { state.pendingQuestion = resolve; });
       return done();
     }
     case 'QUESTION': {

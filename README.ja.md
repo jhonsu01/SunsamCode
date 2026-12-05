@@ -36,8 +36,9 @@ Sunsam Code は [ZCode](https://github.com/zai-org/ZCode)（Z.ai）のオープ�
 
 アプリはこれらの Releases から**自動更新**されます。Windows と Linux の AppImage では更新ボタンが表示されます（起動時、1 時間ごと、または _Help → Check for updates_）。macOS では新しい `.dmg` をダウンロードしてください。
 
-## 4.0.0-sunsam.5 の新機能
+## 4.0.0-sunsam.6 の新機能
 
+- **すっきりした Google の確認**：許可の確認はコマンド全体や JSON ではなく短い 1 行で表示され、Gemini が選択を求めると番号で答える代わりに Sunsam の選択欄（複数選択はチェックボックス）が表示されます。
 - **Google の Orchestrator モデル**：Google AI Pro / Ultra プランでは、Orchestrator モデル（Neon、Carbon、Argon）が Google アカウントカードに表示されます。大きなプランナーが調査して計画を立て、より速いエグゼキューター（既定は Gemini 4 Hydrogen）が同じターンの中で編集・ビルド・テストを行い、モデルを切り替える必要はありません。プランナーの計画は、分かりにくいツールカードではなく推論ブロックに表示されるようになりました。
 - **意思決定モデル（Laya · Unsloth）**：モデル設定 → プロバイダーを追加 → 意思決定モデル で Unsloth Studio の Decision API に接続します。エージェントは `decide` ツール（内蔵 MCP サーバー `sunsam-decision`）を使えるようになり、はい/いいえ・選択・スコアの質問に校正済みの確率を返すため、Gemini を含むどのチャットモデルでもテキストの分類・ルーティング・フィルター・採点ができます。
 - **設定の Sunsam Mesh パネル**：モデル設定 → プロバイダーを追加 → Sunsam Mesh で、ゲートウェイが稼働中か、マシンの状態、ルーターの校正と推奨しきい値を確認でき、しきい値、分類器（ヒューリスティックまたは Laya。Unsloth の Laya も可）、フィードバックの設定を変更できます。Sunsam Mesh は Unsloth の Laya をルーターとして使えるようにもなりました（`router.laya.model`）。
