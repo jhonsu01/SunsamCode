@@ -9,6 +9,7 @@ import {
   closeAllAntigravityConversations,
   createAntigravityProvider,
   isAntigravityBaseUrl,
+  permissionPreview,
   questionsFitSelector,
   shortLine,
   readDecision,
@@ -208,6 +209,14 @@ describe("Sunsam Antigravity provider", () => {
     expect(questionsFitSelector([{ question: "?", options: ["a"], multiSelect: false }])).toBe(false);
     expect(questionsFitSelector([{ question: "?", options: ["a", "b", "c", "d", "e"], multiSelect: false }])).toBe(false);
     expect(questionsFitSelector([{ question: "?", options: ["a", "b"], multiSelect: true }])).toBe(true);
+  });
+
+  it("un comando recortado se ve entero en la vista previa, nunca se oculta", () => {
+    const long = "Get-ChildItem -Force\nRemove-Item -Recurse C:\\secreto";
+    const preview = permissionPreview({ title: long });
+    expect(preview).toContain("Remove-Item -Recurse");
+    expect(permissionPreview({ title: "npm test", detail: "en la carpeta del proyecto" })).toBeUndefined();
+    expect(permissionPreview({ title: "x".repeat(150) })).toBe("x".repeat(150));
   });
 
   it("reconoce las herramientas de traspaso del Orchestrator", () => {

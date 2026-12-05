@@ -56,27 +56,47 @@ function permissionQuestion(permission: AgyPermissionRequest): Record<string, un
   const title = shortLine(sanitizeForQuestion(permission.title), 110);
   const extra = permission.detail ? shortLine(sanitizeForQuestion(permission.detail), 140) : "";
   const detail = extra && !extra.endsWith("…") && extra !== title ? ` (${extra})` : "";
+  // Lo recortado nunca se oculta: el comando completo va en la vista previa de las opciones que
+  // lo permiten (se ve al enfocarlas) y la pregunta avisa de que está abreviada.
+  const preview = permissionPreview(permission);
+  const shortened = preview !== undefined;
+  const note = shortened ? (es ? " Comando completo en la vista previa." : " Full command in the preview.") : "";
   return {
     questions: [
       {
         question: es
-          ? `Antigravity quiere ejecutar: ${title}. ¿Lo permites?${detail}`
-          : `Antigravity wants to run: ${title}. Allow it?${detail}`,
+          ? `Antigravity quiere ejecutar: ${title}${detail}. ¿Lo permites?${note}`
+          : `Antigravity wants to run: ${title}${detail}. Allow it?${note}`,
         header: "Antigravity",
         multiSelect: false,
         options: [
-          { label: labels.once, description: es ? "Solo esta acción." : "Only this action." },
+          { label: labels.once, description: es ? "Solo esta acción." : "Only this action.", ...(preview ? { preview } : {}) },
           {
             label: labels.session,
             description: es
               ? "Esta y las siguientes acciones de esta conversación, sin volver a preguntar."
               : "This and later actions in this conversation, without asking again.",
+            ...(preview ? { preview } : {}),
           },
           { label: labels.reject, description: es ? "El agente no la ejecuta." : "The agent does not run it." },
         ],
       },
     ],
   };
+}
+
+/**
+ * Texto completo del permiso (título y detalle saneados) cuando la pregunta lo abrevia; `undefined` si
+ * la línea corta ya lo muestra entero. Tope generoso solo para no bloquear la interfaz.
+ */
+export function permissionPreview(permission: Pick<AgyPermissionRequest, "title" | "detail">): string | undefined {
+  const title = sanitizeForQuestion(permission.title).trim();
+  const detail = permission.detail ? sanitizeForQuestion(permission.detail).trim() : "";
+  const full = detail && detail !== title ? `${title}\n\n${detail}` : title;
+  // Completo solo si cada parte cabe tal cual en su línea corta (una línea, sin recortar).
+  const fits = (text: string, max: number) => text === "" || shortLine(text, max) === text;
+  if (fits(title, 110) && fits(detail, 140)) return undefined;
+  return full.length > 20_000 ? `${full.slice(0, 20_000)}\n… (${full.length - 20_000} more characters)` : full;
 }
 
 /** Primera línea, sin espacios repetidos y recortada con «…». */
