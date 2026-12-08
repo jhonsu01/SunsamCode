@@ -142,6 +142,13 @@ export function agyQuestionAnswer(output: unknown, questions: readonly AgyQuesti
   return answers.map((a) => `${a.question}: ${a.answer}`).join("\n");
 }
 
+/** Respuesta a una pregunta que agy ya cerró por tiempo: se envía como mensaje explícito. */
+export function lateAnswerText(answer: string): string {
+  return spanish()
+    ? `Estas son mis respuestas a tus preguntas (el formulario tardó en enviarse):\n${answer}\nContinúa con ellas.`
+    : `These are my answers to your questions (the form took a while to send):\n${answer}\nContinue with them.`;
+}
+
 /** Pregunta de Gemini como texto (cuando el selector no la admite): se responde escribiendo. */
 function questionAsText(questions: readonly AgyQuestion[]): string {
   return questions.map((q) => [q.question, ...q.options.map((o, i) => `${i + 1}. ${o}`)].join("\n")).join("\n\n");
@@ -299,18 +306,24 @@ export class AntigravityLanguageModel {
     const parked = conversation.parked;
     const answer = parked && tail.toolResults.find((r) => r.toolCallId === parked.toolCallId);
     const question = conversation.parkedQuestion;
-    if (!auxiliary && question && turn && !turn.ended) {
-      // agy dejó la pregunta abierta: el siguiente session/prompt es la respuesta (la elegida en el
-      // selector, o lo que el usuario escribió). No se cancela el turno de la pregunta.
-      const picked = question.toolCallId
+    const picked =
+      question?.toolCallId !== undefined
         ? tail.toolResults.find((r) => r.toolCallId === question.toolCallId)
         : undefined;
+    if (!auxiliary && question && ((turn && !turn.ended) || picked)) {
+      // agy dejó la pregunta abierta: el siguiente session/prompt es la respuesta (la elegida en el
+      // selector, o lo que el usuario escribió). No se cancela el turno de la pregunta.
+      // Si el usuario tardó, agy ya la dio por contestada en vacío y cerró el turno: la elección se
+      // envía igualmente, como mensaje explícito, para que Gemini continúe con ella.
+      const stillOpen = turn !== undefined && !turn.ended;
       conversation.parkedQuestion = undefined;
-      const blocks = picked
-        ? [{ type: "text", text: agyQuestionAnswer(picked.output, question.questions) }]
+      const answerText = picked ? agyQuestionAnswer(picked.output, question.questions) : undefined;
+      const blocks = answerText
+        ? [{ type: "text", text: stillOpen ? answerText : lateAnswerText(answerText) }]
         : buildPromptBlocks(options.prompt, tail, false);
       conversation.lastPromptFingerprint = fingerprint(tail);
-      turn = conversation.startTurn(blocks, turn);
+      if (!stillOpen) await conversation.configure(this.modelId, this.reasoningLevel);
+      turn = conversation.startTurn(blocks, stillOpen ? turn : undefined);
     } else if (!auxiliary && parked && answer && turn && !turn.ended) {
       const decision = readDecision(answer.output);
       if (decision === "session") conversation.allowAll = true;

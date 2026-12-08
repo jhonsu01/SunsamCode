@@ -240,6 +240,15 @@ async function runPrompt(id, params) {
       say(ran ? 'Tests OK.' : 'Tests not run.');
       return done();
     }
+    case 'ASKQ_LATE': {
+      const questions = [{ question: 'Pick a plan', options: ['basic', 'pro'], is_multi_select: false }, { question: 'Pick colors', options: ['red', 'blue'], is_multi_select: true }];
+      update(sid, { sessionUpdate: 'tool_call', toolCallId: 'ask2', name: 'ask_question', args: { questions }, rawInput: { questions }, status: 'in_progress', kind: 'other', title: 'Run ask_question' });
+      update(sid, { sessionUpdate: 'tool_call_update', toolCallId: 'ask2', name: 'ask_question', status: 'pending', kind: 'other' });
+      await sleep(80);
+      update(sid, { sessionUpdate: 'tool_call_update', toolCallId: 'ask2', name: 'ask_question', status: 'completed', kind: 'other' });
+      say('No answers arrived.');
+      return done();
+    }
     case 'ASKQ': {
       const questions = [{ question: 'Which colors?', options: ['red', 'green', 'blue'], is_multi_select: true }];
       update(sid, { sessionUpdate: 'tool_call', toolCallId: 'ask1', name: 'ask_question', args: { questions }, rawInput: { questions }, status: 'in_progress', kind: 'other', title: 'Run ask_question' });

@@ -36,8 +36,9 @@ Os instaladores são publicados em **[Releases](https://github.com/jhonsu01/Suns
 
 O app **se atualiza sozinho** a partir destes Releases: no Windows e com a AppImage do Linux aparece o botão de atualizar (ao iniciar, a cada hora ou em _Ajuda → Verificar atualizações_); no macOS baixe o novo `.dmg`.
 
-## Novidades da 4.0.0-sunsam.6
+## Novidades da 4.0.0-sunsam.7
 
+- **As perguntas do Gemini não perdem mais suas respostas**: mesmo que você demore para marcar várias opções, sua escolha chega ao Gemini.
 - **Perguntas do Google mais limpas**: as permissões mostram uma única linha curta em vez do comando inteiro e seu JSON, e quando o Gemini pede para escolher aparece o seletor do Sunsam (caixas de seleção para várias opções) em vez de responder com números.
 - **Modelos Orchestrator do Google**: com um plano Google AI Pro ou Ultra, os modelos Orchestrator (Neon, Carbon, Argon) aparecem no cartão da conta do Google. Um planejador grande explora e escreve o plano, e um executor mais rápido (Gemini 4 Hydrogen por padrão) edita, compila e testa no mesmo turno, sem trocar de modelo. O plano do planejador agora aparece no bloco de raciocínio em vez de um cartão críptico.
 - **Modelos de decisão (Laya · Unsloth)**: Configurações de modelo → Adicionar provedor → Modelos de decisão conecta a Decision API do Unsloth Studio. O agente recebe a ferramenta `decide` (servidor MCP integrado `sunsam-decision`), que devolve probabilidades calibradas para perguntas de sim/não, de escolha e de pontuação, para classificar, rotear, filtrar e pontuar texto com qualquer modelo do chat, incluindo o Gemini.

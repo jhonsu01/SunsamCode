@@ -203,6 +203,34 @@ describe("Sunsam Antigravity provider", () => {
     expect(prompts).toHaveLength(1);
   });
 
+  it("si agy da la pregunta por contestada antes de que el usuario envíe, la elección llega igual", async () => {
+    const user = { role: "user" as const, content: "plan SCRIPT:ASKQ_LATE" };
+    const first = await run([user], "s-askq-late");
+    const ask = first.parts.find((p) => p.type === "tool-call" && p.toolName === "AskUserQuestion");
+    expect(ask).toBeDefined();
+    await new Promise((resolve) => setTimeout(resolve, 200)); // agy ya cerró la pregunta en vacío
+    const second = await run(
+      [
+        user,
+        { role: "assistant", content: [{ type: "tool-call", toolCallId: String(ask!.toolCallId), toolName: "AskUserQuestion", input: ask!.input }] },
+        {
+          role: "tool",
+          content: [
+            {
+              type: "tool-result",
+              toolCallId: String(ask!.toolCallId),
+              toolName: "AskUserQuestion",
+              output: { type: "text", value: 'User has answered your questions: "Pick a plan"="pro", "Pick colors"="red, blue". You can now continue.' },
+            },
+          ],
+        },
+      ],
+      "s-askq-late",
+    );
+    expect(second.text).toContain("Pick a plan: pro");
+    expect(second.text).toContain("Pick colors: red, blue");
+  });
+
   it("el permiso se pregunta en una línea corta, sin el comando entero", () => {
     expect(shortLine("Get-ChildItem -Force\nWrite-Output '=== GIT ==='", 110)).toBe("Get-ChildItem -Force");
     expect(shortLine("x".repeat(200), 20)).toBe(`${"x".repeat(19)}…`);
