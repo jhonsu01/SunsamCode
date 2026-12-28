@@ -36,8 +36,9 @@ Los instaladores se publican en **[Releases](https://github.com/jhonsu01/SunsamC
 
 La app **se actualiza sola** desde estos Releases: en Windows y con la AppImage de Linux aparece el botón de actualizar (al iniciar, cada hora o en _Ayuda → Buscar actualizaciones_); en macOS descarga el nuevo `.dmg`.
 
-## Novedades de 4.0.0-sunsam.8
+## Novedades de 4.0.0-sunsam.9
 
+- **Corrección: los modelos de Google ya reciben los MCP de Sunsam y el navegador interno**: corregido el descarte de `sunsamMcpServers` en `AiSdkModelAdapter` antes de `agy acp`, restaurando todos los servidores MCP de Sunsam y el acceso real al navegador interno (`node_repl` / IAB) en modelos de Google (Antigravity).
 - **Navegador interno para modelos de Google**: los modelos de Google (Antigravity) ya pueden controlar el navegador integrado de Sunsam (y Computer Use si está activo) a través del puente `node_repl` del harness, sin tener que salir a Chrome externo.
 - **Las preguntas de Gemini ya no pierden tus respuestas**: aunque tardes en marcar varias opciones, tu elección llega a Gemini.
 - **Preguntas de Google más limpias**: los permisos muestran una sola línea corta en vez del comando entero y su JSON, y cuando Gemini te pide elegir aparece el selector de Sunsam (casillas si puedes marcar varias) en vez de responder con números.

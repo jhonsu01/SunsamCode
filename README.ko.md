@@ -36,8 +36,9 @@ Sunsam Code는 [ZCode](https://github.com/zai-org/ZCode)(Z.ai)의 오픈 소스 
 
 앱은 이 Releases에서 **스스로 업데이트**됩니다. Windows와 Linux AppImage에서는 업데이트 버튼이 나타나고(시작 시, 매시간 또는 _도움말 → 업데이트 확인_), macOS에서는 새 `.dmg`를 내려받으세요.
 
-## 4.0.0-sunsam.8의 새 기능
+## 4.0.0-sunsam.9의 새 기능
 
+- **수정: Google 모델에 Sunsam MCP 서버와 내장 브라우저가 정상 전달됨**: `AiSdkModelAdapter`가 `agy acp`로 넘기기 전에 `sunsamMcpServers`를 누락하던 버그를 수정하여 Google(Antigravity) 모델에서 모든 Sunsam MCP 서버와 내장 브라우저(`node_repl` / IAB)를 실제로 사용할 수 있게 되었습니다.
 - **Google 모델용 내장 브라우저 지원**: 이제 Google(Antigravity) 모델이 harness의 `node_repl` 브리지를 통해 Sunsam 내장 브라우저(활성화 시 Computer Use 포함)를 직접 제어할 수 있어 외부 Chrome으로 나가지 않아도 됩니다.
 - **Gemini 질문에서 답변이 사라지지 않음**: 여러 옵션을 천천히 선택해도 선택 내용이 Gemini에 전달됩니다.
 - **깔끔해진 Google 질문**: 권한 요청은 명령 전체와 JSON 대신 짧은 한 줄로 표시되고, Gemini가 선택을 요청하면 번호로 답하는 대신 Sunsam 선택 상자(여러 개 선택 시 체크박스)가 나타납니다.

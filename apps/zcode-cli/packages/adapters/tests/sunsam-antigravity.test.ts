@@ -23,7 +23,20 @@ import {
   readAgyPluginMcpStems,
   toAcpMcpServers,
 } from "../src/model/sunsam-antigravity/mcp-servers.js";
-import type { McpServerConfig } from "@zcode/contracts";
+import {
+  createModelId,
+  createModelProviderId,
+  createSessionId,
+  runWithModelInvocationContext,
+  type McpServerConfig,
+} from "@zcode/contracts";
+import {
+  createRegistryModelConfig,
+  createRegistryProviderConfig,
+  parseModelConfig,
+  parseProviderConfig,
+} from "@zcode/provider";
+import { AiSdkModelAdapter } from "../src/model/runner.js";
 import {
   NODE_REPL_BROWSER_BROKER_SOCKET_ENV,
   NODE_REPL_BROWSER_BROKER_TOKEN_ENV,
@@ -466,5 +479,102 @@ describe("Sunsam Antigravity: MCP de Sunsam en agy", () => {
     expect(JSON.stringify(prompts[0]!.params)).toContain("chrome-devtools");
     // En turnos posteriores de la misma sesión ya no se repite el aviso inicial.
     expect(JSON.stringify(prompts[1]!.params)).not.toContain("[Sunsam Code Harness]");
+  });
+
+  it("AiSdkModelAdapter reenvía sunsamMcpServers hasta agy acp (regresión runner.ts)", async () => {
+    const realHome = { USERPROFILE: process.env.USERPROFILE, HOME: process.env.HOME };
+    process.env.USERPROFILE = process.env.HOME = mkdtempSync(path.join(tmpdir(), "sunsam-agy-runner-home-"));
+    onTestFinished(() => Object.assign(process.env, realHome));
+
+    const boundNodeRepl: McpServerConfig = {
+      type: "stdio",
+      command: "C:/Sunsam Code/Sunsam Code.exe",
+      args: ["C:/Sunsam Code/resources/glm/zcode.cjs", "__zcode-plugin-host", "C:/plugins/node-repl-host/dist/mcp/server.js"],
+      source: { kind: "builtin" },
+      env: {
+        ELECTRON_RUN_AS_NODE: "1",
+        ZCODE_PLUGIN_ROOT: "C:/plugins/browser-use",
+        [NODE_REPL_BROWSER_BROKER_SOCKET_ENV]: "\\\\.\\pipe\\zcode-node-repl-runner",
+        [NODE_REPL_BROWSER_BROKER_TOKEN_ENV]: "r".repeat(64),
+        [NODE_REPL_DEFAULT_SESSION_ID_ENV]: "sess_runner_iab_1",
+      },
+    };
+    const adapter = new AiSdkModelAdapter({
+      env: process.env,
+      retry: { maxAttempts: 1 },
+      sunsamMcpServers: () => ({
+        node_repl: boundNodeRepl,
+        "photocraft-mcp-server": servers["photocraft-mcp-server"]!,
+      }),
+    });
+    const providerConfig = createRegistryProviderConfig(
+      parseProviderConfig({
+        group: "standard-personal",
+        access: { type: "api-key", apiKey: "unused" },
+        api: { type: "openai-chat-completions", baseUrl: "agy-acp://local" },
+      }),
+    );
+    const modelConfig = createRegistryModelConfig(
+      parseModelConfig({
+        enabled: true,
+        properties: {
+          requiresMfjsToolSchema: false,
+          contextWindow: 128_000,
+          inputFormat: {
+            supportsText: true,
+            supportsImage: true,
+            supportsVideo: false,
+            supportsAudio: false,
+            supportsPdf: false,
+          },
+          outputFormat: { supportsText: true },
+          supportsMidConversationSystem: false,
+          supportsNativeWebSearch: false,
+          supportsJsonSchemaOutput: true,
+          supportsToolCall: true,
+        },
+        optionSpecs: {
+          maxOutputTokens: { max: 8_192, map: "{}" },
+          reasoningLevel: { values: ["low", "medium"], map: "{}" },
+        },
+      }),
+    );
+    if (!providerConfig.ok) throw new Error(`Incomplete provider fixture: ${JSON.stringify(providerConfig.issues)}`);
+    if (!modelConfig.ok) throw new Error(`Incomplete model fixture: ${JSON.stringify(modelConfig.issues)}`);
+
+    const boundModel = adapter.createModel({
+      providerId: createModelProviderId("sunsam-antigravity"),
+      modelId: createModelId("gemini-3.8-flash"),
+      providerConfig: providerConfig.config,
+      modelConfig: modelConfig.config,
+      options: { maxOutputTokens: 4_000, reasoningLevel: "medium" },
+    });
+
+    const beforeSessions = recorded().filter((e) => e.method === "session/new").length;
+    const beforePrompts = recorded().filter((e) => e.method === "session/prompt").length;
+    const sessionId = createSessionId();
+
+    const response = await runWithModelInvocationContext(
+      { metadata: { sessionId, querySource: "main_turn" } },
+      () =>
+        boundModel.generateText({
+          messages: [
+            { role: "system", content: system },
+            { role: "user", content: "abre navegador SCRIPT:TEXT" },
+          ],
+        }),
+    );
+    expect(response.text).toContain("Hola.");
+
+    const newSessions = recorded().filter((e) => e.method === "session/new").slice(beforeSessions);
+    expect(newSessions).toHaveLength(1);
+    const sentServers = (newSessions[0]!.mcpServers ?? []) as Array<{ name: string }>;
+    expect(sentServers.map((s) => s.name)).toEqual(["node_repl", "photocraft-mcp-server"]);
+
+    const newPrompts = recorded().filter((e) => e.method === "session/prompt").slice(beforePrompts);
+    expect(newPrompts).toHaveLength(1);
+    expect(JSON.stringify(newPrompts[0]!.params)).toContain("[Sunsam Code Harness]");
+    expect(JSON.stringify(newPrompts[0]!.params)).toContain("node_repl");
+    expect(JSON.stringify(newPrompts[0]!.params)).toContain("control-browser");
   });
 });

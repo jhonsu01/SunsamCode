@@ -36,8 +36,9 @@ Sunsam Code 是 [ZCode](https://github.com/zai-org/ZCode)（Z.ai）的开源分�
 
 应用会从这些 Releases **自动更新**：在 Windows 和 Linux AppImage 上会出现更新按钮（启动时、每小时或通过 _帮助 → 检查更新_）；macOS 请下载新的 `.dmg`。
 
-## 4.0.0-sunsam.8 新内容
+## 4.0.0-sunsam.9 新内容
 
+- **修复：Google 模型现可正常接收 Sunsam MCP 服务器和内置浏览器**：修复 `AiSdkModelAdapter` 在传入 `agy acp` 前丢弃 `sunsamMcpServers` 的问题，恢复 Google（Antigravity）模型对所有 Sunsam MCP 服务器及内置浏览器（`node_repl` / IAB）的实际访问。
 - **Google 模型支持内置浏览器**：Google（Antigravity）模型现已可通过 harness 的 `node_repl` 桥接控制 Sunsam 内置浏览器（以及已启用的 Computer Use），无需切出到外部 Chrome。
 - **Gemini 的提问不再丢失你的回答**：即使你勾选多个选项花了些时间，选择也会送达 Gemini。
 - **更简洁的 Google 提问**：权限请求只显示一行简短说明，而不是整条命令及其 JSON；Gemini 让你选择时会出现 Sunsam 的选择框（多选时为复选框），无需再用数字回答。

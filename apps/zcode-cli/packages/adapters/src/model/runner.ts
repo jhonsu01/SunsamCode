@@ -69,6 +69,7 @@ export interface AiSdkModelAdapterOptions {
   requestSecurityState?: ModelRequestSecurityState;
   endpointRoutingPort?: import("@zcode/contracts").ProviderEndpointRoutingPort;
   network?: AiSdkNetworkConfig;
+  sunsamMcpServers?: AiSdkModelExecutionConfig["sunsamMcpServers"];
   runtime?: AiSdkModelRuntime;
   env?: EnvRecord;
   debugDir?: string;
@@ -108,6 +109,7 @@ export class AiSdkModelAdapter {
           ? { endpointRoutingPort: options.endpointRoutingPort }
           : {}),
         ...(options.network ? { network: options.network } : {}),
+        ...(options.sunsamMcpServers ? { sunsamMcpServers: options.sunsamMcpServers } : {}),
         ...(options.env ? { env: options.env } : {}),
       },
       {
