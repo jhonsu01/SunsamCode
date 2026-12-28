@@ -5,6 +5,11 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import type { McpServerConfig } from "@zcode/contracts";
+import {
+  NODE_REPL_BROWSER_BROKER_SOCKET_ENV,
+  NODE_REPL_DEFAULT_SESSION_ID_ENV,
+  ZCODE_CUA_BROKER_SOCKET_ENV_KEY,
+} from "@zcode/shared";
 
 interface AcpNameValue {
   readonly name: string;
@@ -89,9 +94,20 @@ export interface SunsamMcpForAgy {
   readonly skipped: ReadonlyArray<{ readonly name: string; readonly reason: string }>;
 }
 
+function isSessionBoundNodeRepl(name: string, config: McpServerConfig): boolean {
+  if (name !== "node_repl" || config.type !== "stdio" || !config.command) return false;
+  const env = config.env;
+  return Boolean(
+    env?.[NODE_REPL_DEFAULT_SESSION_ID_ENV]?.trim() &&
+      (env?.[NODE_REPL_BROWSER_BROKER_SOCKET_ENV]?.trim() ||
+        env?.[ZCODE_CUA_BROKER_SOCKET_ENV_KEY]?.trim()),
+  );
+}
+
 /**
  * Elige qué servidores de Sunsam pasan a agy. Quedan fuera los desactivados, los del
- * proyecto (requieren la confianza que concede Sunsam), los integrados del propio host,
+ * proyecto (requieren la confianza que concede Sunsam), los integrados del propio host
+ * (salvo `node_repl` cuando trae puente de navegador interno/CUA ligado a la sesión),
  * los que usan credenciales oficiales u OAuth (solo Sunsam sabe inyectarlas), el puente
  * MCP de Antigravity (sería agy dentro de agy) y los que agy ya tiene como plugin.
  */
@@ -113,7 +129,7 @@ export function toAcpMcpServers(
       skip("workspace");
       continue;
     }
-    if (kind === "builtin" || name === "node_repl") {
+    if ((kind === "builtin" || name === "node_repl") && !isSessionBoundNodeRepl(name, config)) {
       skip("builtin");
       continue;
     }
@@ -160,4 +176,18 @@ export function toAcpMcpServers(
 /** Huella estable para saber si la sesión de agy debe reabrirse con otra lista. */
 export function acpMcpFingerprint(servers: readonly AcpMcpServer[]): string {
   return JSON.stringify(servers);
+}
+
+/**
+ * Devuelve la raíz del plugin browser-use (o `""`) cuando `node_repl` expone el navegador
+ * interno del harness a esta sesión de agy; `undefined` si no está conectado.
+ */
+export function harnessBrowserPluginRoot(servers: readonly AcpMcpServer[]): string | undefined {
+  const nodeRepl = servers.find((server) => server.name === "node_repl" && "env" in server);
+  if (!nodeRepl || !("env" in nodeRepl)) return undefined;
+  const hasBroker = nodeRepl.env.some(
+    (entry) => entry.name === NODE_REPL_BROWSER_BROKER_SOCKET_ENV && entry.value.trim().length > 0,
+  );
+  if (!hasBroker) return undefined;
+  return nodeRepl.env.find((entry) => entry.name === "ZCODE_PLUGIN_ROOT")?.value.trim() || "";
 }

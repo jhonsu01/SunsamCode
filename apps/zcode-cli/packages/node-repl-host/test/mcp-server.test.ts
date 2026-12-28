@@ -17,6 +17,7 @@ import {
   captureComputerUseRuntimeFromEnvironment,
   createInProcessNodeReplExecutor,
   createNodeReplMcpRuntime,
+  defaultRequestMetaFromEnvironment,
   main,
   type NodeReplMcpRuntime,
 } from "../src/server.js";
@@ -831,6 +832,50 @@ describe("node_repl MCP server", () => {
       useRuntime.dispose();
       await new Promise<void>((resolveClose) => upstream.close(() => resolveClose()));
       if (process.platform !== "win32") await rm(upstreamPath, { force: true });
+    }
+  });
+
+  it("falls back to env-bound session metadata when an external MCP client omits request-context", async () => {
+    expect(defaultRequestMetaFromEnvironment({})).toBeUndefined();
+    const defaultMeta = defaultRequestMetaFromEnvironment({
+      SUNSAM_NODE_REPL_SESSION_ID: "sess_bound_1",
+      SUNSAM_NODE_REPL_WORKSPACE_PATH: "/work",
+      SUNSAM_NODE_REPL_WORKSPACE_KEY: "wk_1",
+    });
+    expect(defaultMeta).toEqual({
+      runtime_scope: "main",
+      session_id: "sess_bound_1",
+      workspace_path: "/work",
+      workspace_key: "wk_1",
+    });
+
+    const boundRuntime = createNodeReplMcpRuntime({
+      executeJs: createInProcessNodeReplExecutor(),
+      defaultRequestMeta: defaultMeta,
+    });
+    const boundClient = new Client({ name: "external-mcp-client", version: "0.1.0" });
+    const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
+    await boundRuntime.server.connect(serverTransport);
+    await boundClient.connect(clientTransport);
+    try {
+      const withoutMeta = await boundClient.callTool({
+        name: "js",
+        arguments: { code: "nodeRepl.requestMeta.session_id;" },
+      });
+      expect(withoutMeta.content).toContainEqual(
+        expect.objectContaining({ type: "text", text: "=> sess_bound_1" }),
+      );
+      const withExplicitMeta = await boundClient.callTool({
+        name: "js",
+        arguments: { code: "nodeRepl.requestMeta.session_id;" },
+        _meta: requestMeta("sess_explicit_2"),
+      });
+      expect(withExplicitMeta.content).toContainEqual(
+        expect.objectContaining({ type: "text", text: "=> sess_explicit_2" }),
+      );
+    } finally {
+      await boundClient.close();
+      boundRuntime.dispose();
     }
   });
 });

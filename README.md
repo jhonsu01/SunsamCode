@@ -42,8 +42,9 @@ Installers are published under **[Releases](https://github.com/jhonsu01/SunsamCo
 The app **updates itself** from these Releases: on Windows and with the Linux AppImage the update button
 appears (on launch, every hour or via _Help → Check for updates_); on macOS download the new `.dmg`.
 
-## What's new in 4.0.0-sunsam.7
+## What's new in 4.0.0-sunsam.8
 
+- **Built-in browser for Google models**: Google (Antigravity) models can now control Sunsam's in-app browser (and Computer Use when enabled) through the harness `node_repl` bridge, so you stay inside Sunsam instead of switching to external Chrome.
 - **Gemini questions no longer lose your answers**: if you take a while to tick several options, your choices still reach Gemini.
 - **Cleaner Google prompts**: permission requests show one short line instead of the whole command and its JSON, and when Gemini asks you to choose, you get Sunsam's selector (checkboxes for multiple choice) instead of answering with numbers.
 - **Google Orchestrator models**: with a Google AI Pro or Ultra plan, the Orchestrator models (Neon, Carbon, Argon) appear in the Google account card. A large planner explores and writes the plan, and a faster executor (Gemini 4 Hydrogen by default) edits, builds and tests in the same turn, with no model switching. The planner's plan now shows in the reasoning block instead of a cryptic tool card.

@@ -53,7 +53,16 @@ import {
   type ExecutionShellSelection,
   type MessageId,
 } from "@zcode/contracts";
-import { isRemoteWorkspaceIdentity, resolveZCodeRuntimeEnv } from "@zcode/shared";
+import {
+  isRemoteWorkspaceIdentity,
+  NODE_REPL_BROWSER_BROKER_SOCKET_ENV,
+  NODE_REPL_DEFAULT_SESSION_ID_ENV,
+  NODE_REPL_DEFAULT_WORKSPACE_IDENTITY_ENV,
+  NODE_REPL_DEFAULT_WORKSPACE_KEY_ENV,
+  NODE_REPL_DEFAULT_WORKSPACE_PATH_ENV,
+  resolveZCodeRuntimeEnv,
+  ZCODE_CUA_BROKER_SOCKET_ENV_KEY,
+} from "@zcode/shared";
 import {
   ZCODE_ATTACHMENT_FAULT_CODES,
   ZCodeAttachmentFaultError,
@@ -780,14 +789,45 @@ export async function createZCodeApp(options: ZCodeAppOptions): Promise<ZCodeApp
       }),
       // Sunsam: el proveedor de Google (agy) ejecuta él mismo los MCP; recibe los vigentes de la
       // sesión salvo los del proyecto, que siguen necesitando la confianza que concede Sunsam.
-      sunsamMcpServers: () =>
-        Object.fromEntries(
-          Object.entries(mcpConfigurationSource?.getSnapshot().servers ?? configuredMcpServers).filter(
-            ([name, config]) =>
-              config.source?.kind !== "workspace" &&
-              !(config.source === undefined && configResult.sources.mcp.serverSources[name] === "project"),
-          ),
-        ),
+      // `node_repl` recibe el contexto de esta sesión para que agy pueda controlar el navegador
+      // interno del harness (IAB) y Computer Use sin enviar `_meta["com.zcode/request-context"]`.
+      sunsamMcpServers: () => {
+        const workspaceIdentity = options.runtimeConfig?.memory?.workspaceIdentity?.trim();
+        const workspaceKey = runtimeConfig.workspaceKey ?? workspaceIdentity ?? workingDirectory;
+        return Object.fromEntries(
+          Object.entries(mcpConfigurationSource?.getSnapshot().servers ?? configuredMcpServers)
+            .filter(
+              ([name, config]) =>
+                config.source?.kind !== "workspace" &&
+                !(config.source === undefined && configResult.sources.mcp.serverSources[name] === "project"),
+            )
+            .map(([name, config]) => {
+              if (
+                name === "node_repl" &&
+                config.type === "stdio" &&
+                (config.env?.[NODE_REPL_BROWSER_BROKER_SOCKET_ENV] ||
+                  config.env?.[ZCODE_CUA_BROKER_SOCKET_ENV_KEY])
+              ) {
+                return [
+                  name,
+                  {
+                    ...config,
+                    env: {
+                      ...config.env,
+                      [NODE_REPL_DEFAULT_SESSION_ID_ENV]: sessionId,
+                      [NODE_REPL_DEFAULT_WORKSPACE_PATH_ENV]: workingDirectory,
+                      [NODE_REPL_DEFAULT_WORKSPACE_KEY_ENV]: workspaceKey,
+                      ...(workspaceIdentity
+                        ? { [NODE_REPL_DEFAULT_WORKSPACE_IDENTITY_ENV]: workspaceIdentity }
+                        : {}),
+                    },
+                  },
+                ] as const;
+              }
+              return [name, config] as const;
+            }),
+        );
+      },
     };
     const modelAdapter =
       options.modelAdapter ??

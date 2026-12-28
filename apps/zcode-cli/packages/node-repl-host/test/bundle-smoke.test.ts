@@ -1,5 +1,7 @@
+import { randomUUID } from "node:crypto";
 import { spawn } from "node:child_process";
 import { mkdtemp, readFile, rm } from "node:fs/promises";
+import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -12,6 +14,13 @@ import {
   ZCODE_MCP_NODE_REPL_COMPUTER_USE_META_KEY,
   ZCODE_MCP_NODE_REPL_CUA_APP_META_KEY,
 } from "@zcode/contracts";
+import {
+  NODE_REPL_BROWSER_BROKER_SOCKET_ENV,
+  NODE_REPL_BROWSER_BROKER_TOKEN_ENV,
+  NODE_REPL_DEFAULT_SESSION_ID_ENV,
+  NODE_REPL_DEFAULT_WORKSPACE_KEY_ENV,
+  NODE_REPL_DEFAULT_WORKSPACE_PATH_ENV,
+} from "@zcode/shared/node-repl-browser-broker";
 import { buildNodeReplHostBundle } from "../scripts/build.mjs";
 import { buildBrowserUsePluginBundles } from "../../browser-use-plugin/scripts/build.mjs";
 
@@ -274,6 +283,102 @@ describe("node_repl host and browser-use runtime bundles", () => {
       const outfile = join(outputDirectory, "mcp", "server.guard.mjs");
       const devResult = await buildNodeReplHostBundle({ outfile, cuaHelperBuildId: "" });
       expect(devResult.cuaHelperBuildId).toBe("");
+    },
+    buildTimeoutMs,
+  );
+
+  it(
+    "serves standard MCP clients (e.g. agy acp) with session-bound env and forwards browser broker calls",
+    async () => {
+      const upstreamPath =
+        process.platform === "win32"
+          ? `\\\\.\\pipe\\zcode-sunsam-agy-iab-${randomUUID()}`
+          : join(tmpdir(), `zsai-${randomUUID()}.sock`);
+      const upstreamToken = "a".repeat(64);
+      const upstreamRequests: Array<Record<string, unknown>> = [];
+      const upstream = createServer((socket) => {
+        let buffer = "";
+        socket.on("data", (chunk) => {
+          buffer += chunk.toString("utf8");
+          const newline = buffer.indexOf("\n");
+          if (newline < 0) return;
+          const request = JSON.parse(buffer.slice(0, newline)) as Record<string, unknown>;
+          upstreamRequests.push(request);
+          socket.end(
+            `${JSON.stringify({
+              id: request.id,
+              ok: true,
+              browsers: [
+                {
+                  id: "iab",
+                  type: "iab",
+                  generation: 1,
+                  name: "In-App Browser",
+                  capabilities: {},
+                },
+              ],
+            })}\n`,
+          );
+        });
+      });
+      await new Promise<void>((resolveListen) => upstream.listen(upstreamPath, resolveListen));
+
+      const transport = new StdioClientTransport({
+        args: [mcpOutfile],
+        command: process.execPath,
+        cwd: packageRoot,
+        env: {
+          ...process.env,
+          [NODE_REPL_BROWSER_BROKER_SOCKET_ENV]: upstreamPath,
+          [NODE_REPL_BROWSER_BROKER_TOKEN_ENV]: upstreamToken,
+          [NODE_REPL_DEFAULT_SESSION_ID_ENV]: "sess_sunsam_google_iab",
+          [NODE_REPL_DEFAULT_WORKSPACE_PATH_ENV]: packageRoot,
+          [NODE_REPL_DEFAULT_WORKSPACE_KEY_ENV]: packageRoot,
+        },
+        stderr: "pipe",
+      });
+      // Cliente MCP estándar (protocolo 2025/legacy, sin pin 2026-07-28 ni _meta com.zcode/request-context).
+      const client = new Client({ name: "sunsam-agy-mcp-test", version: "0.1.0" });
+      try {
+        await client.connect(transport);
+        const listed = await client.listTools();
+        expect(listed.tools.map((tool) => tool.name)).toEqual(["js"]);
+        const result = await client.callTool({
+          name: "js",
+          arguments: {
+            title: "Comprobar navegador interno",
+            code: [
+              'const bridge = globalThis[Symbol.for("zcode.node-repl.browser-control-bridge")];',
+              "const browsers = await bridge.list();",
+              `({ ids: browsers.map((b) => b.id), leakedEnv: process.env.${NODE_REPL_DEFAULT_SESSION_ID_ENV} ?? null });`,
+            ].join("\n"),
+          },
+        });
+        expect(result.isError).not.toBe(true);
+        expect(result.content).toContainEqual(
+          expect.objectContaining({
+            type: "text",
+            text: expect.stringContaining('"iab"'),
+          }),
+        );
+        expect(result.content).toContainEqual(
+          expect.objectContaining({
+            type: "text",
+            text: expect.stringContaining('"leakedEnv": null'),
+          }),
+        );
+        expect(upstreamRequests).toHaveLength(1);
+        expect(upstreamRequests[0]).toMatchObject({
+          op: "list",
+          token: upstreamToken,
+          sessionId: "sess_sunsam_google_iab",
+          runtimeScope: "main",
+        });
+      } finally {
+        await client.close();
+        await new Promise<void>((resolveClose) => upstream.close(() => resolveClose()));
+        if (process.platform !== "win32") await rm(upstreamPath, { force: true });
+      }
     },
     buildTimeoutMs,
   );

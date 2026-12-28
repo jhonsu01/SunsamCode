@@ -5,6 +5,13 @@ import { browserCommandResultSchema } from "./result.js";
 
 export const NODE_REPL_BROWSER_BROKER_SOCKET_ENV = "ZCODE_NODE_REPL_BROWSER_BROKER_SOCKET";
 export const NODE_REPL_BROWSER_BROKER_TOKEN_ENV = "ZCODE_NODE_REPL_BROWSER_BROKER_TOKEN";
+// Sunsam: contexto de sesión ligado al proceso node_repl cuando lo inicia un cliente MCP externo
+// dedicado a una única sesión (p. ej. agy acp), que no envía `_meta["com.zcode/request-context"]`.
+export const NODE_REPL_DEFAULT_SESSION_ID_ENV = "SUNSAM_NODE_REPL_SESSION_ID";
+export const NODE_REPL_DEFAULT_WORKSPACE_PATH_ENV = "SUNSAM_NODE_REPL_WORKSPACE_PATH";
+export const NODE_REPL_DEFAULT_WORKSPACE_KEY_ENV = "SUNSAM_NODE_REPL_WORKSPACE_KEY";
+export const NODE_REPL_DEFAULT_WORKSPACE_IDENTITY_ENV = "SUNSAM_NODE_REPL_WORKSPACE_IDENTITY";
+export const NODE_REPL_DEFAULT_REMOTE_SESSION_ID_ENV = "SUNSAM_NODE_REPL_REMOTE_SESSION_ID";
 
 const requestBase = z.object({
   id: z.string().uuid(),

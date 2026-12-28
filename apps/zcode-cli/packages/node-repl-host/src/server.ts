@@ -29,6 +29,11 @@ import {
 import {
   NODE_REPL_BROWSER_BROKER_SOCKET_ENV,
   NODE_REPL_BROWSER_BROKER_TOKEN_ENV,
+  NODE_REPL_DEFAULT_REMOTE_SESSION_ID_ENV,
+  NODE_REPL_DEFAULT_SESSION_ID_ENV,
+  NODE_REPL_DEFAULT_WORKSPACE_IDENTITY_ENV,
+  NODE_REPL_DEFAULT_WORKSPACE_KEY_ENV,
+  NODE_REPL_DEFAULT_WORKSPACE_PATH_ENV,
 } from "@zcode/shared/node-repl-browser-broker";
 import { z } from "zod";
 import {
@@ -195,9 +200,15 @@ export function createNodeReplMcpRuntime(
     cuaRuntime?: ComputerUseRuntime;
     /** ZCode 主进程浏览器 broker 的地址和 token；默认从环境变量读取（测试注入假 broker）。 */
     browserBrokerUpstream?: NodeReplBrowserBrokerUpstream;
+    /**
+     * Sunsam: contexto de sesión por defecto cuando un cliente MCP externo dedicado a una sola
+     * sesión (como agy acp) no envía `_meta["com.zcode/request-context"]`.
+     */
+    defaultRequestMeta?: NodeReplRequestMeta;
   } = {},
 ): NodeReplMcpRuntime {
   const executeJs = input.executeJs ?? executeJsInWorker;
+  const defaultRequestMeta = input.defaultRequestMeta;
   const cuaRuntime =
     input.cuaRuntime ?? captureComputerUseRuntimeFromEnvironment();
   // 本次调用的可信事实只由主线程的两个 broker 记进账本（20-node-repl-call-ledger.md）。
@@ -243,7 +254,7 @@ export function createNodeReplMcpRuntime(
   server.setRequestHandler("tools/call", async (request, extra) => {
     if (disposed) throw new Error("node_repl runtime is disposed");
     const name = request.params.name;
-    const requestMeta = buildRequestMeta(extra.mcpReq._meta);
+    const requestMeta = buildRequestMeta(extra.mcpReq._meta, defaultRequestMeta);
     const sessionKey = requestSessionKey(requestMeta);
     if (name === "js") {
       const args = parseToolInput(jsInputSchema, request.params.arguments, name);
@@ -361,7 +372,31 @@ function workerEnvironment(): NodeJS.ProcessEnv {
   const env = { ...process.env };
   delete env[NODE_REPL_BROWSER_BROKER_SOCKET_ENV];
   delete env[NODE_REPL_BROWSER_BROKER_TOKEN_ENV];
+  delete env[NODE_REPL_DEFAULT_SESSION_ID_ENV];
+  delete env[NODE_REPL_DEFAULT_WORKSPACE_PATH_ENV];
+  delete env[NODE_REPL_DEFAULT_WORKSPACE_KEY_ENV];
+  delete env[NODE_REPL_DEFAULT_WORKSPACE_IDENTITY_ENV];
+  delete env[NODE_REPL_DEFAULT_REMOTE_SESSION_ID_ENV];
   return env;
+}
+
+export function defaultRequestMetaFromEnvironment(
+  env: NodeJS.ProcessEnv = process.env,
+): NodeReplRequestMeta | undefined {
+  const sessionId = env[NODE_REPL_DEFAULT_SESSION_ID_ENV]?.trim();
+  if (!sessionId) return undefined;
+  const workspacePath = env[NODE_REPL_DEFAULT_WORKSPACE_PATH_ENV]?.trim();
+  const workspaceKey = env[NODE_REPL_DEFAULT_WORKSPACE_KEY_ENV]?.trim();
+  const workspaceIdentity = env[NODE_REPL_DEFAULT_WORKSPACE_IDENTITY_ENV]?.trim();
+  const remoteSessionId = env[NODE_REPL_DEFAULT_REMOTE_SESSION_ID_ENV]?.trim();
+  return {
+    runtime_scope: "main",
+    session_id: sessionId,
+    ...(workspacePath ? { workspace_path: workspacePath } : {}),
+    ...(workspaceKey ? { workspace_key: workspaceKey } : {}),
+    ...(workspaceIdentity ? { workspace_identity: workspaceIdentity } : {}),
+    ...(remoteSessionId ? { remote_session_id: remoteSessionId } : {}),
+  };
 }
 
 function parseToolInput<T>(schema: z.ZodType<T>, input: unknown, toolName: string): T {
@@ -375,11 +410,15 @@ function invalidParams(message: string): never {
   throw Object.assign(new Error(message), { code: INVALID_PARAMS });
 }
 
-function buildRequestMeta(meta: Record<string, unknown> | undefined): NodeReplRequestMeta {
+function buildRequestMeta(
+  meta: Record<string, unknown> | undefined,
+  defaultRequestMeta?: NodeReplRequestMeta,
+): NodeReplRequestMeta {
   const parsed = requestContextSchema.safeParse(meta?.["com.zcode/request-context"]);
   // 安全边界：顶层 MCP _meta 是第三方可扩展字段，不能成为 ZCode session 路由凭据。
   // 只有 host client 写入的命名空间会进入 Browser bridge；旧 client 的普通 JS 仍可执行。
-  return parsed.success ? parsed.data : {};
+  if (parsed.success) return parsed.data;
+  return defaultRequestMeta ? { ...defaultRequestMeta } : {};
 }
 
 function requestSessionKey(meta: NodeReplRequestMeta): string {
@@ -398,13 +437,19 @@ export async function main(): Promise<void> {
   // 这里在 main() 生命周期内先捕获 runtime；Worker 只收到二次 bridge token，
   // 不会接触 Helper 的原始 socket/token。
   const computerUseRuntime = captureComputerUseRuntimeFromEnvironment();
+  const defaultRequestMeta = defaultRequestMetaFromEnvironment(process.env);
   const handle = serveStdio(
     () => {
-      const runtime = createNodeReplMcpRuntime({ cuaRuntime: computerUseRuntime });
+      const runtime = createNodeReplMcpRuntime({
+        cuaRuntime: computerUseRuntime,
+        defaultRequestMeta,
+      });
       runtimes.add(runtime);
       return runtime.server;
     },
-    { legacy: "reject" },
+    // Sunsam: los clientes MCP externos dedicados a una sesión (como agy acp) negocian MCP estándar
+    // (2024/2025); el host compartido de ZCode mantiene el rechazo estricto de clientes legacy.
+    { legacy: defaultRequestMeta ? "serve" : "reject" },
   );
   let shutdownStarted = false;
   const shutdown = () => {

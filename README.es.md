@@ -36,8 +36,9 @@ Los instaladores se publican en **[Releases](https://github.com/jhonsu01/SunsamC
 
 La app **se actualiza sola** desde estos Releases: en Windows y con la AppImage de Linux aparece el botón de actualizar (al iniciar, cada hora o en _Ayuda → Buscar actualizaciones_); en macOS descarga el nuevo `.dmg`.
 
-## Novedades de 4.0.0-sunsam.7
+## Novedades de 4.0.0-sunsam.8
 
+- **Navegador interno para modelos de Google**: los modelos de Google (Antigravity) ya pueden controlar el navegador integrado de Sunsam (y Computer Use si está activo) a través del puente `node_repl` del harness, sin tener que salir a Chrome externo.
 - **Las preguntas de Gemini ya no pierden tus respuestas**: aunque tardes en marcar varias opciones, tu elección llega a Gemini.
 - **Preguntas de Google más limpias**: los permisos muestran una sola línea corta en vez del comando entero y su JSON, y cuando Gemini te pide elegir aparece el selector de Sunsam (casillas si puedes marcar varias) en vez de responder con números.
 - **Modelos Orchestrator de Google**: con un plan Google AI Pro o Ultra, los modelos Orchestrator (Neon, Carbon, Argon) aparecen en la tarjeta de la cuenta de Google. Un planificador grande explora y redacta el plan, y un ejecutor más rápido (Gemini 4 Hydrogen por defecto) edita, compila y prueba en el mismo turno, sin cambiar de modelo. El plan del planificador se ve ahora en el bloque de razonamiento en vez de en una tarjeta críptica.

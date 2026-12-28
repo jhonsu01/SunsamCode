@@ -36,8 +36,9 @@ Sunsam Code는 [ZCode](https://github.com/zai-org/ZCode)(Z.ai)의 오픈 소스 
 
 앱은 이 Releases에서 **스스로 업데이트**됩니다. Windows와 Linux AppImage에서는 업데이트 버튼이 나타나고(시작 시, 매시간 또는 _도움말 → 업데이트 확인_), macOS에서는 새 `.dmg`를 내려받으세요.
 
-## 4.0.0-sunsam.7의 새 기능
+## 4.0.0-sunsam.8의 새 기능
 
+- **Google 모델용 내장 브라우저 지원**: 이제 Google(Antigravity) 모델이 harness의 `node_repl` 브리지를 통해 Sunsam 내장 브라우저(활성화 시 Computer Use 포함)를 직접 제어할 수 있어 외부 Chrome으로 나가지 않아도 됩니다.
 - **Gemini 질문에서 답변이 사라지지 않음**: 여러 옵션을 천천히 선택해도 선택 내용이 Gemini에 전달됩니다.
 - **깔끔해진 Google 질문**: 권한 요청은 명령 전체와 JSON 대신 짧은 한 줄로 표시되고, Gemini가 선택을 요청하면 번호로 답하는 대신 Sunsam 선택 상자(여러 개 선택 시 체크박스)가 나타납니다.
 - **Google Orchestrator 모델**: Google AI Pro 또는 Ultra 요금제에서는 Orchestrator 모델(Neon, Carbon, Argon)이 Google 계정 카드에 표시됩니다. 큰 플래너가 탐색하고 계획을 세우며, 더 빠른 실행 모델(기본 Gemini 4 Hydrogen)이 같은 턴 안에서 편집, 빌드, 테스트를 수행하므로 모델을 바꿀 필요가 없습니다. 플래너의 계획은 이제 이해하기 어려운 도구 카드 대신 추론 블록에 표시됩니다.

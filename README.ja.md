@@ -36,8 +36,9 @@ Sunsam Code は [ZCode](https://github.com/zai-org/ZCode)（Z.ai）のオープ�
 
 アプリはこれらの Releases から**自動更新**されます。Windows と Linux の AppImage では更新ボタンが表示されます（起動時、1 時間ごと、または _Help → Check for updates_）。macOS では新しい `.dmg` をダウンロードしてください。
 
-## 4.0.0-sunsam.7 の新機能
+## 4.0.0-sunsam.8 の新機能
 
+- **Google モデルで内蔵ブラウザを利用可能に**：Google（Antigravity）モデルが harness の `node_repl` ブリッジ経由で Sunsam の内蔵ブラウザ（および有効時の Computer Use）を操作できるようになり、外部の Chrome に切り替える必要がなくなりました。
 - **Gemini の質問で回答が失われなくなりました**：複数の選択肢を時間をかけて選んでも、選択は Gemini に届きます。
 - **すっきりした Google の確認**：許可の確認はコマンド全体や JSON ではなく短い 1 行で表示され、Gemini が選択を求めると番号で答える代わりに Sunsam の選択欄（複数選択はチェックボックス）が表示されます。
 - **Google の Orchestrator モデル**：Google AI Pro / Ultra プランでは、Orchestrator モデル（Neon、Carbon、Argon）が Google アカウントカードに表示されます。大きなプランナーが調査して計画を立て、より速いエグゼキューター（既定は Gemini 4 Hydrogen）が同じターンの中で編集・ビルド・テストを行い、モデルを切り替える必要はありません。プランナーの計画は、分かりにくいツールカードではなく推論ブロックに表示されるようになりました。

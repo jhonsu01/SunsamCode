@@ -17,8 +17,19 @@ import {
 } from "../src/model/sunsam-antigravity/language-model.js";
 import { extractWorkingDirectory } from "../src/model/sunsam-antigravity/prompt.js";
 import { handoffNote, isHandoffTool } from "../src/model/sunsam-antigravity/conversation.js";
-import { mcpStem, readAgyPluginMcpStems, toAcpMcpServers } from "../src/model/sunsam-antigravity/mcp-servers.js";
+import {
+  harnessBrowserPluginRoot,
+  mcpStem,
+  readAgyPluginMcpStems,
+  toAcpMcpServers,
+} from "../src/model/sunsam-antigravity/mcp-servers.js";
 import type { McpServerConfig } from "@zcode/contracts";
+import {
+  NODE_REPL_BROWSER_BROKER_SOCKET_ENV,
+  NODE_REPL_BROWSER_BROKER_TOKEN_ENV,
+  NODE_REPL_DEFAULT_SESSION_ID_ENV,
+  ZCODE_CUA_BROKER_SOCKET_ENV_KEY,
+} from "@zcode/shared";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const workDir = mkdtempSync(path.join(tmpdir(), "sunsam-agy-"));
@@ -378,5 +389,82 @@ describe("Sunsam Antigravity: MCP de Sunsam en agy", () => {
     await ask("sin mcp SCRIPT:TEXT");
     expect(sessions().length - before).toBe(2);
     expect(sessions().at(-1)?.mcpServers).toEqual([]);
+  });
+
+  it("expone node_repl a agy solo cuando lleva puente activo de navegador interno o CUA ligado a la sesión", async () => {
+    const boundBrowserNodeRepl: McpServerConfig = {
+      type: "stdio",
+      command: "C:/Sunsam Code/Sunsam Code.exe",
+      args: ["C:/Sunsam Code/resources/glm/zcode.cjs", "__zcode-plugin-host", "C:/plugins/node-repl-host/dist/mcp/server.js"],
+      source: { kind: "builtin" },
+      env: {
+        ELECTRON_RUN_AS_NODE: "1",
+        ZCODE_PLUGIN_ROOT: "C:/plugins/browser-use",
+        [NODE_REPL_BROWSER_BROKER_SOCKET_ENV]: "\\\\.\\pipe\\zcode-node-repl-test",
+        [NODE_REPL_BROWSER_BROKER_TOKEN_ENV]: "t".repeat(64),
+        [NODE_REPL_DEFAULT_SESSION_ID_ENV]: "sess_iab_1",
+      },
+    };
+    const { servers: acpWithIab, skipped } = toAcpMcpServers({
+      node_repl: boundBrowserNodeRepl,
+      other_builtin: { type: "stdio", command: "node", source: { kind: "builtin" } },
+    });
+    expect(acpWithIab).toHaveLength(1);
+    expect(acpWithIab[0]).toMatchObject({
+      name: "node_repl",
+      command: "C:/Sunsam Code/Sunsam Code.exe",
+    });
+    expect(harnessBrowserPluginRoot(acpWithIab)).toBe("C:/plugins/browser-use");
+    expect(skipped).toEqual([{ name: "other_builtin", reason: "builtin" }]);
+
+    // También funciona cuando solo Computer Use está conectado (sin broker de navegador).
+    const cuaOnly = toAcpMcpServers({
+      node_repl: {
+        type: "stdio",
+        command: "node",
+        source: { kind: "builtin" },
+        env: {
+          [ZCODE_CUA_BROKER_SOCKET_ENV_KEY]: "\\\\.\\pipe\\zcode-cua-test",
+          [NODE_REPL_DEFAULT_SESSION_ID_ENV]: "sess_cua_1",
+        },
+      },
+    });
+    expect(cuaOnly.servers.map((s) => s.name)).toEqual(["node_repl"]);
+    expect(harnessBrowserPluginRoot(cuaOnly.servers)).toBeUndefined();
+
+    // En la primera interacción con agy, avisa del navegador interno del harness (IAB) vía node_repl.
+    const realHome = { USERPROFILE: process.env.USERPROFILE, HOME: process.env.HOME };
+    process.env.USERPROFILE = process.env.HOME = mkdtempSync(path.join(tmpdir(), "sunsam-agy-iab-home-"));
+    onTestFinished(() => Object.assign(process.env, realHome));
+    const withIab = createAntigravityProvider({
+      name: "Google (Antigravity)",
+      getMcpServers: () => ({ node_repl: boundBrowserNodeRepl }),
+    })("gemini-3.8-flash") as unknown as LanguageModel;
+    const beforePrompts = recorded().filter((r) => r.method === "session/prompt").length;
+    const first = streamText({
+      model: withIab,
+      system,
+      messages: [{ role: "user", content: "abre una web SCRIPT:TEXT" }],
+      headers: { "x-session-id": "s-iab-prompt", "x-zcode-query-source": "main_turn" },
+    });
+    for await (const _ of first.fullStream) void _;
+    const second = streamText({
+      model: withIab,
+      system,
+      messages: [
+        { role: "user", content: "abre una web SCRIPT:TEXT" },
+        { role: "assistant", content: "Hola." },
+        { role: "user", content: "sigue SCRIPT:TEXT" },
+      ],
+      headers: { "x-session-id": "s-iab-prompt", "x-zcode-query-source": "main_turn" },
+    });
+    for await (const _ of second.fullStream) void _;
+    const prompts = recorded().filter((r) => r.method === "session/prompt").slice(beforePrompts);
+    expect(prompts).toHaveLength(2);
+    expect(JSON.stringify(prompts[0]!.params)).toContain("node_repl");
+    expect(JSON.stringify(prompts[0]!.params)).toContain("control-browser");
+    expect(JSON.stringify(prompts[0]!.params)).toContain("chrome-devtools");
+    // En turnos posteriores de la misma sesión ya no se repite el aviso inicial.
+    expect(JSON.stringify(prompts[1]!.params)).not.toContain("[Sunsam Code Harness]");
   });
 });

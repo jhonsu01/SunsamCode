@@ -1,5 +1,6 @@
 // Sunsam: lectura del prompt de Sunsam (formato LanguageModelV3) para el agente de Antigravity.
 // agy guarda su propio historial: solo se le envía lo nuevo desde el último mensaje del asistente.
+import { join } from "node:path";
 
 export interface V3TextPart {
   readonly type: "text";
@@ -80,13 +81,37 @@ export function analyzeTail(prompt: readonly V3Message[]): PromptTail {
   };
 }
 
+export interface PromptBuildOptions {
+  /** Si está definido, el navegador interno (IAB) del harness está disponible vía MCP `node_repl`. */
+  readonly harnessBrowserPluginRoot?: string;
+}
+
+/** Aviso inicial para que Gemini use el navegador interno del harness antes que Chrome externo. */
+export function harnessBrowserInstruction(pluginRoot: string): string {
+  const skillHint = pluginRoot
+    ? ` Read \`${join(pluginRoot, "skills", "control-browser", "SKILL.md")}\` when doing browser work, or bootstrap \`process.env.ZCODE_PLUGIN_ROOT/scripts/browser-client.mjs\` and use \`agent.browsers.get("iab")\`.`
+    : ` Bootstrap \`process.env.ZCODE_PLUGIN_ROOT/scripts/browser-client.mjs\` and use \`agent.browsers.get("iab")\`.`;
+  return (
+    "[Sunsam Code Harness] The harness's built-in internal browser (IAB) is connected and available through the `node_repl` MCP server's `js` tool." +
+    skillHint +
+    " Prefer this built-in harness browser over external Chrome (`chrome-devtools`) so the user stays inside the harness, unless the user explicitly asks for external Chrome."
+  );
+}
+
 /** Bloques ACP del turno: texto e imágenes de los mensajes nuevos, con el historial si agy no lo tiene. */
 export function buildPromptBlocks(
   prompt: readonly V3Message[],
   tail: PromptTail,
   includeHistory: boolean,
+  options?: PromptBuildOptions,
 ): unknown[] {
   const blocks: unknown[] = [];
+  if (includeHistory && options?.harnessBrowserPluginRoot !== undefined) {
+    blocks.push({
+      type: "text",
+      text: harnessBrowserInstruction(options.harnessBrowserPluginRoot),
+    });
+  }
   if (includeHistory && tail.hasHistory) {
     const transcript = renderTranscript(prompt.slice(0, tail.lastAssistantIndex + 1));
     if (transcript) {

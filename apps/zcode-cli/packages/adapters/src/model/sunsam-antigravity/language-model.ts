@@ -3,7 +3,13 @@
 // (providerExecuted) y convierte cada petición de permiso de agy en una pregunta en el chat.
 import { randomUUID } from "node:crypto";
 import type { McpServerConfig } from "@zcode/contracts";
-import { readAgyPluginMcpStems, toAcpMcpServers, acpMcpFingerprint, type AcpMcpServer } from "./mcp-servers.js";
+import {
+  acpMcpFingerprint,
+  harnessBrowserPluginRoot,
+  readAgyPluginMcpStems,
+  toAcpMcpServers,
+  type AcpMcpServer,
+} from "./mcp-servers.js";
 import {
   AgyConversation,
   toFriendlyError,
@@ -342,7 +348,9 @@ export class AntigravityLanguageModel {
       await conversation.configure(this.modelId, this.reasoningLevel);
       const blocks = auxiliary
         ? [{ type: "text", text: renderStandalonePrompt(options.prompt) }]
-        : buildPromptBlocks(options.prompt, tail, freshSession);
+        : buildPromptBlocks(options.prompt, tail, freshSession, {
+            harnessBrowserPluginRoot: harnessBrowserPluginRoot(conversation.mcpServers),
+          });
       if (!auxiliary) conversation.lastPromptFingerprint = fingerprint(tail);
       turn = conversation.startTurn(blocks);
     }
