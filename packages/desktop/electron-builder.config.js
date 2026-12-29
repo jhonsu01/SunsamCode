@@ -869,6 +869,12 @@ export default {
         ]
       : []),
     {
+      // Sunsam: binarios WebAssembly de TinyASR (Apache-2.0) para dictado de voz local sin nube.
+      from: "resources/tinyasr",
+      to: "tinyasr",
+      filter: ["**/*"],
+    },
+    {
       // 正式包不能依赖仓库目录读取社区、反馈等内置兜底配置。
       // 显式放入 resources/config，与主进程的 process.resourcesPath 解析保持一致。
       from: resolve(workspaceRoot, "config/default.json"),

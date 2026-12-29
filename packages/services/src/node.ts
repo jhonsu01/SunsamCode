@@ -3660,6 +3660,16 @@ export async function createServerHostServices(options: {
 
 export { scopeConversationShareServiceForAttachment } from "./conversation-share/conversationShareConnectionScope.js";
 export { localRuntimeNetworkCapture } from "./zcode-agent/localRuntimeNetworkCapture.js";
+export {
+  clearTinyAsrCache,
+  createTinyAsrVoiceInputService,
+  downloadSunsamVoiceModels,
+  readSunsamVoiceConfig,
+  readSunsamVoiceStatus,
+  resolveTinyAsrCacheDir,
+  resolveTinyAsrWasmDir,
+  writeSunsamVoiceConfig,
+} from "./voice-input/node.js";
 
 /** 只下发可打印 ASCII 的界面语言；缺失时不写该键，Agent 回落自身 Intl。 */
 function buildAgentClientLanguageEnv(locale: string | undefined): Record<string, string> {

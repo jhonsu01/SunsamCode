@@ -50,6 +50,7 @@ import { logger } from "@/logger.js";
 import { ProactiveSuggestionsSetting } from "@/settings/ProactiveSuggestionsSetting.js";
 import { PluginAutoRecommendationSetting } from "@/settings/PluginAutoRecommendationSetting.js";
 import { DynamicWorkflowModeSetting } from "@/settings/DynamicWorkflowModeSetting.js";
+import { SunsamVoiceSettingsCard } from "@/sunsam/SunsamVoiceSettingsCard.js";
 import { normalizeInterfaceMode, type InterfaceMode } from "@/lib/interfaceMode.js";
 import {
   createSettingsPageConfig,
@@ -390,6 +391,8 @@ export function GeneralSectionContent({
           }
         />
       </SettingsGroupCard>
+
+      {isDesktop ? <SunsamVoiceSettingsCard /> : null}
 
       <SettingsGroupCard>
         <SettingsRow

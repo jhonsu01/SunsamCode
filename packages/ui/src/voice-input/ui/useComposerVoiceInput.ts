@@ -18,12 +18,12 @@
  *   每次录音只有几条，不随音频块增长。
  */
 import { useCallback, useEffect, useRef, useState, type MutableRefObject } from "react";
+import { getTinyAsrLanguageNativeName } from "@zcode/shared";
 import { useOptionalPlatform } from "@/hooks/usePlatform.js";
 import { useBaseWorkspaceServices } from "@/hooks/useWorkspaceServices.js";
 import { useZCodeIntl } from "@/i18n/IntlProvider.js";
 import type { LexicalChatInputHandle } from "@/LexicalChatInput.js";
 import { logger } from "@/logger.js";
-import { useZCodeStore } from "@/store/StoreProvider.js";
 import { toast } from "@/components/ui/toast.js";
 import type {
   ComposerVoiceInput,
@@ -70,9 +70,9 @@ export function useComposerVoiceInput(options: {
   const platform = useOptionalPlatform();
   const microphone = platform?.microphone;
   const { voiceInputService } = useBaseWorkspaceServices();
-  const isLoggedIn = useZCodeStore((state) => state.user !== null);
   const { intl, locale } = useZCodeIntl();
-  const available = Boolean(options.enabled && microphone && voiceInputService && isLoggedIn);
+  // Sunsam: TinyASR corre en local (WebAssembly), no requiere iniciar sesión en Z.ai.
+  const available = Boolean(options.enabled && microphone && voiceInputService);
   const permissionGuide = useMicrophonePermissionGuide();
   const showPermissionGuide = permissionGuide.show;
 
@@ -193,6 +193,27 @@ export function useComposerVoiceInput(options: {
       const attempt = attemptRef.current;
       if (!attempt || attempt.id !== event.attemptId) return;
       switch (event.type) {
+        case "downloading": {
+          const langLabel = getTinyAsrLanguageNativeName(event.language);
+          const message =
+            event.totalBytes > 0
+              ? intl.formatMessage(
+                  { id: "sunsam.voice.toastDownloading" },
+                  {
+                    language: langLabel,
+                    pct: Math.min(100, Math.round((event.receivedBytes / event.totalBytes) * 100)),
+                  },
+                )
+              : intl.formatMessage(
+                  { id: "sunsam.voice.toastPreparing" },
+                  { language: langLabel },
+                );
+          toast(message, {
+            dedupeKey: "voice-input-download",
+            durationMs: 4000,
+          });
+          return;
+        }
         case "started":
           attempt.started = true;
           if (!attempt.finishing) setState("recording");
@@ -226,7 +247,7 @@ export function useComposerVoiceInput(options: {
       }
     });
     return () => subscription.dispose();
-  }, [fail, finish, inputApiRef, notify, reset, voiceInputService]);
+  }, [fail, finish, inputApiRef, intl, notify, reset, voiceInputService]);
 
   const begin = useCallback(async () => {
     if (!microphone || !voiceInputService) return;
@@ -255,9 +276,10 @@ export function useComposerVoiceInput(options: {
       return;
     }
     // 先建立 Host 会话再开始采集：started 之前的音频由 Host 按顺序缓存。
+    // Sunsam: pasamos el locale activo real (los 8 idiomas de interfaz) para TinyASR local.
     await voiceInputService.start({
       attemptId: attempt.id,
-      language: locale.startsWith("zh") ? "zh-CN" : "en-US",
+      language: locale,
     });
     try {
       const capture = await startPcmCapture({

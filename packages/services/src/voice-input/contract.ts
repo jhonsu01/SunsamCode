@@ -19,20 +19,29 @@ export type VoiceInputErrorCode =
   | "failed";
 
 export type VoiceInputEvent =
-  | { attemptId: string; type: "started" }
+  | { attemptId: string; type: "started"; language?: string }
+  /** 首次使用本地 TinyASR 模型时通知下载进度 */
+  | {
+      attemptId: string;
+      type: "downloading";
+      modelFile: string;
+      language: string;
+      receivedBytes: number;
+      totalBytes: number;
+    }
   /** text 是本次识别的完整快照，替换上一条，不追加 */
-  | { attemptId: string; type: "result"; text: string }
-  | { attemptId: string; type: "completed"; text: string }
+  | { attemptId: string; type: "result"; text: string; language?: string }
+  | { attemptId: string; type: "completed"; text: string; language?: string }
   | { attemptId: string; type: "error"; code: VoiceInputErrorCode };
 
 /**
- * 桌面本机 Host 的语音输入服务：申请 ASR ticket 并通过 WebSocket 转发 PCM16 音频。
+ * 桌面本机 Host 的语音输入服务：使用本地 TinyASR WebAssembly 引擎识别 PCM16 音频。
  * 同一时间只有一个会话；新的 start 会取消上一个。只在桌面 base 连接注册给 renderer。
  */
 export interface IVoiceInputService {
   readonly onEvent: Event<VoiceInputEvent>;
-  /** 立即返回；连接结果通过 onEvent 的 started / error 通知 */
-  start(params: { attemptId: string; language: "zh-CN" | "en-US" }): Promise<void>;
+  /** 立即返回；连接/模型准备结果通过 onEvent 的 downloading / started / error 通知 */
+  start(params: { attemptId: string; language: string }): Promise<void>;
   /** 16kHz 单声道 PCM16LE；started 之前到达的音频按顺序缓存 */
   sendAudio(params: { attemptId: string; chunk: Uint8Array }): Promise<void>;
   /** 结束录音，等待 completed */

@@ -42,8 +42,9 @@ Installers are published under **[Releases](https://github.com/jhonsu01/SunsamCo
 The app **updates itself** from these Releases: on Windows and with the Linux AppImage the update button
 appears (on launch, every hour or via _Help → Check for updates_); on macOS download the new `.dmg`.
 
-## What's new in 4.0.0-sunsam.9
+## What's new in 4.0.0-sunsam.10
 
+- **Local voice dictation with TinyASR (WebAssembly)**: replaces Z.ai cloud ASR with on-device [TinyASR](https://huggingface.co/TelegramMessenger/TinyASR) (`Apache-2.0`), covering all 8 interface languages (`en`, `es`, `pt`, `fr`, `ru`, `zh-Hans`, `ja`, `ko`) plus 20+ additional languages, with automatic UI language matching, optional spoken language auto-detection (`tinylid`), local model caching in `~/.sunsam/tinyasr/`, Settings → General configuration, and no Z.ai login required.
 - **Fix: Google models now receive Sunsam MCP servers and the built-in browser**: fixed `AiSdkModelAdapter` dropping `sunsamMcpServers` before `agy acp`, restoring all Sunsam MCP servers and the in-app browser (`node_repl` / IAB) bridge for Google (Antigravity) models.
 - **Built-in browser for Google models**: Google (Antigravity) models can now control Sunsam's in-app browser (and Computer Use when enabled) through the harness `node_repl` bridge, so you stay inside Sunsam instead of switching to external Chrome.
 - **Gemini questions no longer lose your answers**: if you take a while to tick several options, your choices still reach Gemini.

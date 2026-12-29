@@ -7,6 +7,7 @@ import type {
   VoiceInputErrorCode,
   VoiceInputEvent,
 } from "#src/voice-input/contract.js";
+import { createTinyAsrVoiceInputService } from "#src/voice-input/tinyAsrEngine.js";
 
 const log = createServiceLogger("voice-input");
 
@@ -16,7 +17,7 @@ const TICKET_TIMEOUT_MS = 10_000;
 
 interface Session {
   attemptId: string;
-  language: "zh-CN" | "en-US";
+  language: string;
   startedAt: number;
   socket: WebSocket | null;
   /** 本次连接是否经 HTTP 代理；由 Host 网络 transport 的选路结果决定 */
@@ -77,6 +78,12 @@ export function createVoiceInputService(options: {
   /** 由 Host 网络 transport 提供，与 HTTP 请求共用代理、No Proxy 与自定义 CA；不提供默认直连实现 */
   createSocket: (url: string) => Promise<{ socket: WebSocket; viaProxy: boolean }>;
 }): IVoiceInputService & { dispose(): void } {
+  // Sunsam: por defecto usamos TinyASR local en WebAssembly (cubre los 8 idiomas de interfaz +
+  // autodetección tinylid sin depender de la nube ni de iniciar sesión en Z.ai). Sólo si corre
+  // la suite E2E de upstream con `ZCODE_E2E_ASR_MOCK_URL` se delega al flujo WebSocket mock.
+  if (!process.env.ZCODE_E2E_ASR_MOCK_URL) {
+    return createTinyAsrVoiceInputService();
+  }
   const emitter = new Emitter<VoiceInputEvent>();
   const createSocket = options.createSocket;
   // 唯一数据源：当前会话。旧会话的回调通过 `current !== session` 判断后丢弃。

@@ -27,11 +27,14 @@ import {
   SUNSAM_ANTIGRAVITY_CHANNELS,
   SUNSAM_DECISION_CHANNELS,
   SUNSAM_MESH_CHANNELS,
+  SUNSAM_VOICE_CHANNELS,
   SUNSAM_MARKETPLACE_CHANNELS,
   SUNSAM_MCPB_CHANNELS,
   type SunsamAntigravityBridge,
   type SunsamDecisionBridge,
   type SunsamMeshBridge,
+  type SunsamVoiceBridge,
+  type SunsamVoiceDownloadProgress,
   type SunsamMarketplaceBridge,
   type SunsamMcpbBridge,
   type SunsamMcpbUserValues,
@@ -1092,6 +1095,21 @@ contextBridge.exposeInMainWorld("zcode", {
     status: () => ipcRenderer.invoke(SUNSAM_MESH_CHANNELS.status),
     save: (settings) => ipcRenderer.invoke(SUNSAM_MESH_CHANNELS.save, settings),
   } satisfies SunsamMeshBridge,
+  /** Sunsam: dictado local TinyASR (idioma, descarga de modelos y caché) */
+  sunsamVoice: {
+    status: () => ipcRenderer.invoke(SUNSAM_VOICE_CHANNELS.status),
+    save: (config) => ipcRenderer.invoke(SUNSAM_VOICE_CHANNELS.save, config),
+    download: (params) => ipcRenderer.invoke(SUNSAM_VOICE_CHANNELS.download, params),
+    clearCache: () => ipcRenderer.invoke(SUNSAM_VOICE_CHANNELS.clearCache),
+    onDownloadProgress: (listener: (progress: SunsamVoiceDownloadProgress) => void) => {
+      const handler = (_event: Electron.IpcRendererEvent, progress: SunsamVoiceDownloadProgress) =>
+        listener(progress);
+      ipcRenderer.on(SUNSAM_VOICE_CHANNELS.downloadProgress, handler);
+      return () => {
+        ipcRenderer.removeListener(SUNSAM_VOICE_CHANNELS.downloadProgress, handler);
+      };
+    },
+  } satisfies SunsamVoiceBridge,
   /** 同步标题栏亮暗色 */
   setTitleBarTheme: (theme: DesktopTitleBarTheme) =>
     ipcRenderer.invoke(PlatformChannels.SetTitleBarTheme, theme),

@@ -36,8 +36,9 @@ Les installateurs sont publiés dans les **[Releases](https://github.com/jhonsu0
 
 L'app **se met à jour toute seule** depuis ces Releases : sous Windows et avec l'AppImage Linux, le bouton de mise à jour apparaît (au démarrage, toutes les heures ou via _Aide → Rechercher des mises à jour_) ; sous macOS, téléchargez le nouveau `.dmg`.
 
-## Nouveautés de la 4.0.0-sunsam.9
+## Nouveautés de la 4.0.0-sunsam.10
 
+- **Dictée vocale locale avec TinyASR (WebAssembly)** : remplace l'ASR cloud de Z.ai par [TinyASR](https://huggingface.co/TelegramMessenger/TinyASR) en local (`Apache-2.0`), couvrant les 8 langues de l'interface (`en`, `es`, `pt`, `fr`, `ru`, `zh-Hans`, `ja`, `ko`) et plus de 20 langues supplémentaires, avec suivi automatique de la langue de l'interface, détection vocale automatique optionnelle (`tinylid`), cache local dans `~/.sunsam/tinyasr/`, réglage dans Paramètres → Général et sans connexion Z.ai.
 - **Correction : les modèles Google reçoivent désormais les serveurs MCP de Sunsam et le navigateur intégré** : correction de la perte de `sunsamMcpServers` dans `AiSdkModelAdapter` avant `agy acp`, restaurant tous les serveurs MCP de Sunsam et l'accès réel au navigateur intégré (`node_repl` / IAB) pour les modèles Google (Antigravity).
 - **Navigateur intégré pour les modèles Google** : les modèles Google (Antigravity) peuvent désormais contrôler le navigateur intégré de Sunsam (et Computer Use s'il est activé) via le pont `node_repl` du harness, sans basculer vers Chrome externe.
 - **Les questions de Gemini ne perdent plus vos réponses** : même si vous cochez plusieurs options lentement, votre choix parvient à Gemini.

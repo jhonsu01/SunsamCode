@@ -4,6 +4,7 @@ import { registerSunsamMcpbIpcHandlers } from "./sunsamMcpbIpc.js";
 import { registerSunsamAntigravityIpcHandlers } from "./sunsamAntigravityIpc.js";
 import { registerSunsamDecisionIpcHandlers } from "./sunsamDecisionIpc.js";
 import { registerSunsamMeshIpcHandlers } from "./sunsamMeshIpc.js";
+import { registerSunsamVoiceIpcHandlers } from "./sunsamVoiceIpc.js";
 import { registerSunsamMarketplaceIpcHandlers } from "./sunsamMarketplaceIpc.js";
 import { localizeSunsamEditors } from "./sunsamLocalizedEditors.js";
 import { BrowserWindow, dialog, ipcMain, nativeTheme } from "electron";
@@ -178,6 +179,7 @@ export function registerPlatformIpcHandlers(options: {
   // Sunsam: modelos de decisión (Laya vía Unsloth) y panel de Sunsam Mesh.
   registerSunsamDecisionIpcHandlers(options.logger);
   registerSunsamMeshIpcHandlers(options.logger);
+  registerSunsamVoiceIpcHandlers(options.logger);
   registerDesktopMicrophoneIpcHandlers(options.logger);
   registerDesktopCaptureBrowserGuestPageIpcHandler(options.logger);
 
