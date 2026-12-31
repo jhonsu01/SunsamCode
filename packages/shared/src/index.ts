@@ -404,6 +404,7 @@ export * from "./sunsamAntigravity.js";
 export * from "./sunsamDecision.js";
 export * from "./sunsamMesh.js";
 export * from "./sunsamVoice.js";
+export * from "./sunsamRemote.js";
 export { API_KEY_USAGE_SCENE, type ApiKeyCreationUsageScene } from "./api-key-usage-scene.js";
 export {
   isProjectTokenTransportFailureCode,

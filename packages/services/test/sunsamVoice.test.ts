@@ -27,6 +27,7 @@ import {
   pcm16LeToFloat32,
 } from "../src/voice-input/tinyAsrEngine.js";
 import { sunsamVoiceMessages } from "../../ui/src/sunsam/voiceMessages.js";
+import { sunsamRemoteLanMessages } from "../../ui/src/sunsam/remoteLanMessages.js";
 
 test("all 8 Sunsam UI locales map to valid TinyASR language codes and model packs", () => {
   const expected: Record<string, { lang: string; file: string }> = {
@@ -183,6 +184,19 @@ test("all 8 UI locales have complete TinyASR voice settings translations", () =>
     const table = sunsamVoiceMessages(locale);
     const keys = Object.keys(table).sort();
     assert.deepEqual(keys, enKeys, `Translation keys mismatch for ${locale}`);
+    for (const key of keys) {
+      assert.ok(table[key]!.trim().length > 0, `Empty translation ${key} in ${locale}`);
+    }
+  }
+});
+
+test("all 8 UI locales have complete LAN PIN and firewall guide translations", () => {
+  const enKeys = Object.keys(sunsamRemoteLanMessages("en-US")).sort();
+  assert.ok(enKeys.length >= 8);
+  for (const locale of SUPPORTED_LOCALES) {
+    const table = sunsamRemoteLanMessages(locale);
+    const keys = Object.keys(table).sort();
+    assert.deepEqual(keys, enKeys, `Remote LAN translation keys mismatch for ${locale}`);
     for (const key of keys) {
       assert.ok(table[key]!.trim().length > 0, `Empty translation ${key} in ${locale}`);
     }

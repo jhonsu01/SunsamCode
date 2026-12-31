@@ -46,6 +46,8 @@ interface Connection {
 export interface SunsamLocalRelayV2Options {
   /** Secreto local que hace de JWT del único usuario. */
   secret: string;
+  /** Validación personalizada de Bearer (p. ej. secreto local + tokens emparejados por PIN). */
+  isAuthorized?: (jwt: string | undefined) => boolean;
   devices?: Record<string, SunsamRelayDeviceRecord>;
   persist?: (devices: Record<string, SunsamRelayDeviceRecord>) => void;
   now?: () => number;
@@ -114,7 +116,10 @@ export class SunsamLocalRelayV2 {
       response.end(JSON.stringify({ code, msg, ...(data === undefined ? {} : { data }) }));
     };
     const jwt = request.headers.authorization?.match(/^Bearer (.+)$/i)?.[1];
-    if (!secretMatches(this.options.secret, jwt)) {
+    const authorized = this.options.isAuthorized
+      ? this.options.isAuthorized(jwt)
+      : secretMatches(this.options.secret, jwt);
+    if (!authorized) {
       reply(401);
       return true;
     }
@@ -183,6 +188,18 @@ export class SunsamLocalRelayV2 {
     this.tokens.delete(token);
     this.wsServer.handleUpgrade(request, socket, head, (ws) => this.attach(ws, identity.role));
     return true;
+  }
+
+  /** Desconecta todos los teléfonos emparejados actualmente (p. ej. al revocar dispositivos). */
+  kickAllTerminals(): void {
+    this.tokens.clear();
+    for (const roles of this.owners.values()) {
+      const terminal = roles.terminal;
+      if (terminal) {
+        this.send(terminal, { type: "error", code: "KICKED" });
+        terminal.socket.close();
+      }
+    }
   }
 
   close(): void {

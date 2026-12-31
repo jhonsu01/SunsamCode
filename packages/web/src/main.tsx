@@ -10,7 +10,17 @@ import "core-js/stable/object/group-by";
 // Sunsam: primero, para que los sustitutos de contexto no seguro (portapapeles, crypto) existan
 // antes que el resto: la página se sirve por HTTP en la red local.
 import "./sunsamInsecureContext.js";
-import { readSunsamLocalKey, resolveSunsamEntryAuth } from "./sunsamLocalAuth.js";
+import {
+  createSunsamLanEntryAuth,
+  isSunsamLanHost,
+  readSunsamLocalKey,
+  readSunsamLocalPairId,
+} from "./sunsamLocalAuth.js";
+import {
+  createSunsamMobileVoiceInputService,
+  installSunsamMobileQuotaBridge,
+} from "./sunsamMobileBridges.js";
+import { SunsamRemotePinScreen } from "./sunsamRemotePinScreen.js";
 import { createWebPlatform } from "#src/platform/index.js";
 import { mobilePluginDiscoveryTelemetrySchema } from "@zcode/shared";
 import {
@@ -410,10 +420,48 @@ const webRemoteControlStorage: Pick<Storage, "getItem" | "setItem"> = {
   setItem: (key, value) => window.localStorage.setItem(key, value),
 };
 
-// Sunsam: con el QR del relay local (#k=...) el secreto del equipo sustituye a la cuenta de Z.ai.
-const sunsamLocalKey = readSunsamLocalKey(window.location, safeLocalStorage());
+// Sunsam: en el relay local LAN el token emparejado por PIN (o `#k=` legado) sustituye a la cuenta de Z.ai.
+const sunsamLanMode = isSunsamLanHost(window.location.hostname);
+const sunsamInitialLocalKey = readSunsamLocalKey(window.location, safeLocalStorage());
+const sunsamLanAuth = sunsamLanMode
+  ? createSunsamLanEntryAuth(webAuthService, sunsamInitialLocalKey, safeLocalStorage())
+  : null;
+const sunsamMobileVoiceService = sunsamLanAuth
+  ? createSunsamMobileVoiceInputService(window.location.origin, () => sunsamLanAuth.getKey())
+  : undefined;
+
+function attachMobileVoiceService<T extends object>(
+  services: T,
+  voiceInputService: typeof sunsamMobileVoiceService,
+): T {
+  if (!voiceInputService) return services;
+  return new Proxy(services, {
+    get(target, prop, receiver) {
+      if (prop === "voiceInputService") return voiceInputService;
+      const value = Reflect.get(target, prop, receiver);
+      return typeof value === "function" ? value.bind(target) : value;
+    },
+  });
+}
+
+function renderSunsamPinScreen(): void {
+  if (!sunsamLanAuth) return;
+  document.title = "Sunsam Code - PIN";
+  root.render(
+    <SunsamRemotePinScreen
+      origin={window.location.origin}
+      pairId={readSunsamLocalPairId(window.location)}
+      onPaired={(token) => {
+        sunsamLanAuth.setKey(token);
+        installSunsamMobileQuotaBridge(window.location.origin, () => sunsamLanAuth.getKey());
+        void remoteEntry.start();
+      }}
+    />,
+  );
+}
+
 const remoteEntry = new WebRemoteControlEntry({
-  auth: resolveSunsamEntryAuth(webAuthService, sunsamLocalKey, safeLocalStorage()),
+  auth: sunsamLanAuth ?? webAuthService,
   getHref: () => window.location.href,
   replaceHref: (href) => window.history.replaceState(window.history.state, "", href),
   storage: webRemoteControlStorage,
@@ -434,14 +482,9 @@ const remoteEntry = new WebRemoteControlEntry({
   onView: (view) => {
     if (view.kind === "callback") renderWebAuthCallbackPage();
     else if (view.kind === "login") {
-      // Sunsam: la página servida por la app no tiene login de Z.ai; sólo vale el QR del equipo.
-      if (!/(^|\.)z\.ai$/i.test(window.location.hostname)) {
-        renderWebRemoteControlFailure({
-          reason: "invalid-mobile-connection",
-          message: /^es\b/i.test(navigator.language)
-            ? "Escanea el código QR de control remoto en Sunsam Code (en tu computador)."
-            : "Scan the remote control QR code shown in Sunsam Code on your computer.",
-        });
+      // Sunsam: en LAN sin token válido pedimos el PIN de 6 dígitos mostrado debajo del QR en escritorio.
+      if (sunsamLanAuth) {
+        renderSunsamPinScreen();
       } else renderWebLoginPage();
     }
     else if (view.kind === "devices") {
@@ -1582,8 +1625,9 @@ async function bootstrapExternalRelayWebRemoteControl(
           preferSettingServiceLocale
         >
           <Root
-            services={services}
+            services={attachMobileVoiceService(services, sunsamMobileVoiceService)}
             platform={createWebPlatform({
+              enableBrowserMicrophone: sunsamLanMode,
               externalWebRemoteControlProxy: {
                 requestPlatformMethod,
                 reportTelemetryEvent: (event) => {
@@ -1715,8 +1759,12 @@ async function bootstrapExternalRelayWebRemoteControl(
         <ZCodeIntlProvider>
           <Root
             composerClientNamespace={`mobile:${relayParams.deviceMid ?? relayParams.deviceSid}`}
-            services={createHomeOnlyWebRemoteControlServices()}
+            services={attachMobileVoiceService(
+              createHomeOnlyWebRemoteControlServices(),
+              sunsamMobileVoiceService,
+            )}
             platform={createWebPlatform({
+              enableBrowserMicrophone: sunsamLanMode,
               externalWebRemoteControlProxy: {
                 requestPlatformMethod,
                 reportTelemetryEvent: (event) => {
@@ -1871,6 +1919,27 @@ async function bootstrapWebApp() {
   }
 
   if (isWebRemoteControlRoute()) {
+    if (sunsamLanAuth) {
+      const existing = sunsamLanAuth.getKey();
+      if (existing) {
+        try {
+          const check = await fetch(`${window.location.origin}/api/v1/sunsam/pair/check`, {
+            headers: { Authorization: `Bearer ${existing}` },
+          });
+          if (check.status === 401) {
+            sunsamLanAuth.setKey(null);
+            renderSunsamPinScreen();
+            return;
+          }
+        } catch {
+          // Si falla momentáneamente la comprobación, seguimos al arranque normal.
+        }
+        installSunsamMobileQuotaBridge(window.location.origin, () => sunsamLanAuth.getKey());
+      } else {
+        renderSunsamPinScreen();
+        return;
+      }
+    }
     await remoteEntry.start();
     return;
   }

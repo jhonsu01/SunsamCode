@@ -36,8 +36,9 @@ Os instaladores são publicados em **[Releases](https://github.com/jhonsu01/Suns
 
 O app **se atualiza sozinho** a partir destes Releases: no Windows e com a AppImage do Linux aparece o botão de atualizar (ao iniciar, a cada hora ou em _Ajuda → Verificar atualizações_); no macOS baixe o novo `.dmg`.
 
-## Novidades da 4.0.0-sunsam.10
+## Novidades da 4.0.0-sunsam.11
 
+- **Pular na primeira tela, controle remoto LAN sem conta com PIN de 6 dígitos, guia de firewall, cota do Google e voz TinyASR no celular**: botão **Pular por enquanto** direto na tela inicial; geração de QR na LAN sem conta Z.ai; PIN de pareamento de 6 dígitos abaixo do QR (com proteção contra força bruta e revogação) e comandos de firewall; cota do Google (Antigravity) e ditado TinyASR no navegador móvel.
 - **Ditado de voz local com TinyASR (WebAssembly)**: substitui o ASR em nuvem da Z.ai pelo [TinyASR](https://huggingface.co/TelegramMessenger/TinyASR) no dispositivo (`Apache-2.0`), cobrindo todos os 8 idiomas da interface (`en`, `es`, `pt`, `fr`, `ru`, `zh-Hans`, `ja`, `ko`) e mais de 20 idiomas adicionais, com acompanhamento automático do idioma da interface, detecção automática falada opcional (`tinylid`), cache local em `~/.sunsam/tinyasr/`, configuração em Configurações → Geral e sem precisar de login na Z.ai.
 - **Correção: modelos do Google agora recebem os MCPs do Sunsam e o navegador interno**: corrigido o descarte de `sunsamMcpServers` no `AiSdkModelAdapter` antes do `agy acp`, restaurando todos os servidores MCP do Sunsam e o acesso real ao navegador interno (`node_repl` / IAB) nos modelos do Google (Antigravity).
 - **Navegador integrado para modelos do Google**: os modelos do Google (Antigravity) agora podem controlar o navegador interno do Sunsam (e o Computer Use, quando ativado) pela ponte `node_repl` do harness, sem precisar sair para o Chrome externo.

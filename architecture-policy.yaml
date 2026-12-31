@@ -2082,6 +2082,16 @@ exceptions:
       - packages/ui/src/sunsam/SunsamVoiceSettingsCard.tsx
       - packages/ui/src/sunsam/voiceMessages.ts
     reason: Capa Sunsam del fork para dictado local TinyASR en WebAssembly (configuración, IPC de caché y ajustes en los 8 idiomas de interfaz), aislada en archivos propios para facilitar las fusiones con upstream.
+  - id: sunsam-remote-lan-enhancements
+    rule: unmanaged-new-file
+    paths:
+      - packages/shared/src/sunsamRemote.ts
+      - packages/desktop/src/main/sunsamRemoteIpc.ts
+      - packages/ui/src/sunsam/SunsamRemoteLanExtras.tsx
+      - packages/ui/src/sunsam/remoteLanMessages.ts
+      - packages/web/src/sunsamRemotePinScreen.tsx
+      - packages/web/src/sunsamMobileBridges.ts
+    reason: Capa Sunsam del fork para seguridad PIN en LAN, guía de firewall, cuota de Google y dictado TinyASR en el cliente web móvil, aislada en archivos propios para facilitar las fusiones con upstream.
   - id: region-copy-suggested-prompts-edit
     rule: unmanaged-new-file
     paths: [packages/ui/src/v4/featureSuggestedPrompts.ts]

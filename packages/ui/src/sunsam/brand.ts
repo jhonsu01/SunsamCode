@@ -14,6 +14,7 @@ import { SUNSAM_MCPB_MESSAGES } from "./mcpbMessages.js";
 import { sunsamAntigravityMessages } from "./antigravityMessages.js";
 import { sunsamPanelMessages } from "./panelMessages.js";
 import { sunsamVoiceMessages } from "./voiceMessages.js";
+import { sunsamRemoteLanMessages } from "./remoteLanMessages.js";
 
 export const SUNSAM_BRAND = Object.freeze({
   productName: SUNSAM_PRODUCT_NAME,
@@ -108,6 +109,7 @@ export function applySunsamBrandToMessages(
   Object.assign(branded, sunsamAntigravityMessages(locale));
   Object.assign(branded, sunsamPanelMessages(locale));
   Object.assign(branded, sunsamVoiceMessages(locale));
+  Object.assign(branded, sunsamRemoteLanMessages(locale));
   brandedMessagesCache.set(messages, branded);
   return branded;
 }

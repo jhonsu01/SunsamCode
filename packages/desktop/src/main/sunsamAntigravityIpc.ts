@@ -342,6 +342,10 @@ async function wrap<T>(run: () => Promise<T> | T, logger: Logger): Promise<Sunsa
   }
 }
 
+export async function readSunsamAntigravityQuota(force: boolean): Promise<SunsamAntigravityQuota> {
+  return readQuota(force);
+}
+
 export function registerSunsamAntigravityIpcHandlers(logger: Logger): void {
   ipcMain.handle(SUNSAM_ANTIGRAVITY_CHANNELS.status, () => wrap(readStatus, logger));
   ipcMain.handle(SUNSAM_ANTIGRAVITY_CHANNELS.loginStart, () => wrap(startLogin, logger));

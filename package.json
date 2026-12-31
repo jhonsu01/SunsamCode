@@ -1,6 +1,6 @@
 {
   "name": "zcode",
-  "version": "4.0.0-sunsam.10",
+  "version": "4.0.0-sunsam.11",
   "private": true,
   "type": "module",
   "imports": {

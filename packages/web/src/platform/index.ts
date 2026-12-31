@@ -19,10 +19,21 @@ async function resolveFeedbackUrl(): Promise<string | undefined> {
 
 export function createWebPlatform(options?: {
   externalWebRemoteControlProxy?: WebRemoteControlPlatformProxy;
+  /** Sunsam: habilita el acceso al micrófono del navegador móvil para dictado TinyASR en LAN. */
+  enableBrowserMicrophone?: boolean;
 }): IPlatformService {
   const platformProxy = options?.externalWebRemoteControlProxy;
 
   return {
+    ...(options?.enableBrowserMicrophone
+      ? {
+          microphone: {
+            ensureAccess: () => Promise.resolve("granted" as const),
+            resetAccess: () => Promise.resolve("failed" as const),
+            openSettings: () => Promise.resolve(false),
+          },
+        }
+      : {}),
     canSelectFilePath: false,
     canOpenLocalFiles: false,
     saveFile: saveBrowserFile,

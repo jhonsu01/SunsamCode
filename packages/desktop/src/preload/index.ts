@@ -28,6 +28,7 @@ import {
   SUNSAM_DECISION_CHANNELS,
   SUNSAM_MESH_CHANNELS,
   SUNSAM_VOICE_CHANNELS,
+  SUNSAM_REMOTE_CHANNELS,
   SUNSAM_MARKETPLACE_CHANNELS,
   SUNSAM_MCPB_CHANNELS,
   type SunsamAntigravityBridge,
@@ -35,6 +36,7 @@ import {
   type SunsamMeshBridge,
   type SunsamVoiceBridge,
   type SunsamVoiceDownloadProgress,
+  type SunsamRemoteBridge,
   type SunsamMarketplaceBridge,
   type SunsamMcpbBridge,
   type SunsamMcpbUserValues,
@@ -1110,6 +1112,12 @@ contextBridge.exposeInMainWorld("zcode", {
       };
     },
   } satisfies SunsamVoiceBridge,
+  /** Sunsam: seguridad PIN y guía de firewall del control remoto local LAN */
+  sunsamRemote: {
+    info: () => ipcRenderer.invoke(SUNSAM_REMOTE_CHANNELS.info),
+    regeneratePin: () => ipcRenderer.invoke(SUNSAM_REMOTE_CHANNELS.regeneratePin),
+    revokeClients: () => ipcRenderer.invoke(SUNSAM_REMOTE_CHANNELS.revokeClients),
+  } satisfies SunsamRemoteBridge,
   /** 同步标题栏亮暗色 */
   setTitleBarTheme: (theme: DesktopTitleBarTheme) =>
     ipcRenderer.invoke(PlatformChannels.SetTitleBarTheme, theme),

@@ -148,6 +148,8 @@ import {
 } from "./startupWorkspaceDeepLinkGate.js";
 import { createWebRemoteControlManager } from "./webRemoteControlManager.js";
 import { createSunsamLocalRemoteServer } from "./sunsamLocalRemoteRelay.js";
+import { readSunsamAntigravityQuota } from "./sunsamAntigravityIpc.js";
+import { registerSunsamRemoteIpcHandlers } from "./sunsamRemoteIpc.js";
 import { readBootstrapApplicationLocale } from "./desktopApplicationLocaleBootstrap.js";
 import {
   createMobileLogSink,
@@ -1031,7 +1033,10 @@ const sunsamLocalRemoteServer = createSunsamLocalRemoteServer({
   webRoot: fileURLToPath(new URL("../remote-web", import.meta.url)),
   configDir: join(getZCodeDataRootDir(), "v2"),
   logger,
+  requirePin: sunsamUsesLocalRemoteRelay,
+  readAntigravityQuota: (force) => readSunsamAntigravityQuota(force),
 });
+registerSunsamRemoteIpcHandlers(sunsamLocalRemoteServer);
 
 function extractOpenWorkspacePathFromDeepLinkUrl(url: string): string | null {
   try {
@@ -1100,6 +1105,7 @@ const webRemoteControlManager = createWebRemoteControlManager({
     const authorization = await loadRemoteControlAuthorization(userId);
     return authorization ? { userId, jwt: authorization.slice("Bearer ".length) } : undefined;
   },
+  ignoreAccountAuthState: sunsamUsesLocalRemoteRelay,
   deviceStorage: createWebRemoteControlDeviceStorage({
     deleteLegacyCredential: () =>
       webRemoteControlCredentialService.delete("web-remote-control:external-relay:pass_hash"),

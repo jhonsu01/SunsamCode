@@ -73,7 +73,14 @@ export async function startPcmCapture(handlers: {
   onChunk: (chunk: Uint8Array, peak: number) => void;
   /** 录音中设备断开（音轨 ended） */
   onEnded: () => void;
+  /** En navegador móvil sobre HTTP LAN (sin getUserMedia), la captura nativa entrega el clip y termina sola. */
+  onAutoStop?: () => void;
+  /** El usuario canceló el grabador nativo del móvil sin grabar audio. */
+  onCancelled?: () => void;
 }): Promise<PcmCapture> {
+  if (typeof navigator === "undefined" || !navigator.mediaDevices?.getUserMedia) {
+    return startNativeFileAudioCapture(handlers);
+  }
   // getUserMedia 的 DOMException 原样抛出，由调用方按 name 分类。
   const stream = await navigator.mediaDevices.getUserMedia({
     audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true },
@@ -137,4 +144,113 @@ export async function startPcmCapture(handlers: {
     },
     abort: release,
   };
+}
+
+/**
+ * Sunsam: fallback de captura de voz para navegadores móviles en LAN sobre HTTP
+ * (donde `navigator.mediaDevices.getUserMedia` no existe por contexto no seguro).
+ * Abre el grabador nativo de audio del teléfono, decodifica a PCM16LE 16 kHz mono
+ * en memoria y entrega los bloques exactamente igual que AudioWorklet.
+ */
+function startNativeFileAudioCapture(handlers: {
+  onChunk: (chunk: Uint8Array, peak: number) => void;
+  onEnded: () => void;
+  onAutoStop?: () => void;
+  onCancelled?: () => void;
+}): Promise<PcmCapture> {
+  if (typeof document === "undefined") {
+    return Promise.reject(new DOMException("Microphone unavailable", "NotFoundError"));
+  }
+  let aborted = false;
+  let peak = 0;
+  let samples = 0;
+
+  const input = document.createElement("input");
+  input.type = "file";
+  input.accept = "audio/*";
+  input.setAttribute("capture", "microphone");
+  input.style.display = "none";
+  document.body.appendChild(input);
+
+  const cleanup = () => {
+    input.onchange = null;
+    input.oncancel = null;
+    input.remove();
+  };
+
+  const handleFile = async (file: File) => {
+    const AudioCtx =
+      globalThis.AudioContext ??
+      (globalThis as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+    if (!AudioCtx) {
+      handlers.onEnded();
+      return;
+    }
+    const arrayBuffer = await file.arrayBuffer();
+    if (aborted) return;
+    const decodeCtx = new AudioCtx();
+    let decoded: AudioBuffer;
+    try {
+      decoded = await decodeCtx.decodeAudioData(arrayBuffer);
+    } finally {
+      void decodeCtx.close().catch(() => undefined);
+    }
+    if (aborted) return;
+    const targetLength = Math.max(1, Math.ceil(decoded.duration * SAMPLE_RATE));
+    const offline = new OfflineAudioContext(1, targetLength, SAMPLE_RATE);
+    const source = offline.createBufferSource();
+    source.buffer = decoded;
+    source.connect(offline.destination);
+    source.start(0);
+    const rendered = await offline.startRendering();
+    if (aborted) return;
+    const floatData = rendered.getChannelData(0);
+    for (let off = 0; off < floatData.length; off += CHUNK_SAMPLES) {
+      const end = Math.min(off + CHUNK_SAMPLES, floatData.length);
+      const count = end - off;
+      const int16 = new Int16Array(count);
+      let chunkPeak = 0;
+      for (let i = 0; i < count; i++) {
+        const v = floatData[off + i] ?? 0;
+        const abs = v < 0 ? -v : v;
+        if (abs > chunkPeak) chunkPeak = abs;
+        const clamped = v > 1 ? 1 : v < -1 ? -1 : v;
+        int16[i] = clamped < 0 ? clamped * 32768 : clamped * 32767;
+      }
+      if (chunkPeak > peak) peak = chunkPeak;
+      samples += count;
+      handlers.onChunk(new Uint8Array(int16.buffer, int16.byteOffset, int16.byteLength), chunkPeak);
+    }
+    handlers.onAutoStop?.();
+  };
+
+  input.onchange = () => {
+    const file = input.files?.[0];
+    cleanup();
+    if (aborted) return;
+    if (!file) {
+      handlers.onCancelled?.();
+      return;
+    }
+    void handleFile(file).catch(() => {
+      if (!aborted) handlers.onEnded();
+    });
+  };
+  input.oncancel = () => {
+    cleanup();
+    if (!aborted) handlers.onCancelled?.();
+  };
+
+  input.click();
+
+  return Promise.resolve({
+    async stop() {
+      cleanup();
+      return { peak, durationMs: (samples / SAMPLE_RATE) * 1000, bytes: samples * 2 };
+    },
+    abort() {
+      aborted = true;
+      cleanup();
+    },
+  });
 }

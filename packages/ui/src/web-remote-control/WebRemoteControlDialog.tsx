@@ -38,6 +38,7 @@ import { useOAuth } from "@/hooks/useOAuth.js";
 import { useZCodeIntl } from "@/i18n/IntlProvider.js";
 import { logger } from "@/logger.js";
 import { getBotProviderRegionTagLabelId } from "@/botsUi.js";
+import { SunsamRemoteLanExtras } from "@/sunsam/SunsamRemoteLanExtras.js";
 
 type RemoteControlBotProvider = Extract<BotProvider, "weixin" | "feishu" | "lark" | "telegram">;
 
@@ -556,6 +557,7 @@ export const WebRemoteControlDialog = memo(function WebRemoteControlDialogCompon
                         </div>
                       )}
                     </div>
+                    <SunsamRemoteLanExtras refreshKey={status.qrUrl} />
                   </>
                 )}
               </section>

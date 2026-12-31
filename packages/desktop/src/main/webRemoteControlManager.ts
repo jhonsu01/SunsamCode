@@ -181,6 +181,8 @@ interface WebRemoteControlManagerDependencies {
   deviceName: string;
   appVersion: string;
   getLogin(): Promise<WebRemoteControlLogin | undefined>;
+  /** Sunsam: el relay local LAN no usa cuentas de Z.ai, así que cerrar/omitir sesión no debe bloquearlo. */
+  ignoreAccountAuthState?: boolean;
   deviceStorage: WebRemoteControlDeviceStorage;
   startupRestoreStorageProvider: {
     load(): Promise<WebRemoteControlStartupRestoreContext | undefined>;
@@ -2067,6 +2069,11 @@ export function createWebRemoteControlManager(dependencies: WebRemoteControlMana
       windowId: number,
       change: WebRemoteControlAuthStateChange,
     ): Promise<void> {
+      // Sunsam: con el relay local LAN el emparejamiento no depende de ninguna cuenta de Z.ai.
+      if (dependencies.ignoreAccountAuthState) {
+        authRequiredWindows.delete(windowId);
+        return;
+      }
       const revision = ++authNotificationRevision;
       if (change.state === "signed-in") {
         const login = await dependencies.getLogin();

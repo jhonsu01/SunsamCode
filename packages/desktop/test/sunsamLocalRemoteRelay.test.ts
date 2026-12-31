@@ -3,6 +3,9 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { WebSocket } from "ws";
+import { Emitter } from "@zcode/rpc";
+import type { VoiceInputEvent } from "@zcode/services";
+import { buildSunsamFirewallCommands, formatSunsamPairingPin } from "@zcode/shared";
 import {
   createSunsamLocalRemoteServer,
   listSunsamRemoteAddresses,
@@ -233,5 +236,169 @@ describe("Sunsam remote host selection", () => {
     expect(resolveSunsamRemoteHost({ host: "pc.tail1234.ts.net" }, addresses)).toBe(
       "pc.tail1234.ts.net",
     );
+  });
+});
+
+describe("Sunsam LAN pairing PIN, firewall helper, Google quota, and mobile voice endpoints", () => {
+  it("formats 6-digit PIN and builds OS-specific firewall commands", () => {
+    expect(formatSunsamPairingPin("482917")).toBe("482 917");
+    expect(buildSunsamFirewallCommands("win32", 47831)[0]?.command).toContain("New-NetFirewallRule");
+    expect(buildSunsamFirewallCommands("win32", 47831)[0]?.command).toContain("47831");
+    expect(buildSunsamFirewallCommands("linux", 47831).map((c) => c.command).join(" ")).toContain("ufw allow 47831/tcp");
+    expect(buildSunsamFirewallCommands("darwin", 47831)[0]?.command).toContain("socketfilterfw");
+  });
+
+  it("enforces PIN pairing, rate-limits wrong PINs, revokes phones, and serves Google quota + voice", async () => {
+    const dir = await mkdtemp(join(tmpdir(), "sunsam-remote-pin-"));
+    const webRoot = join(dir, "web");
+    await mkdir(webRoot, { recursive: true });
+    await writeFile(join(webRoot, "index.html"), "<!doctype html><title>remote</title>");
+    const configDir = join(dir, "config");
+    await mkdir(configDir, { recursive: true });
+    await writeFile(
+      join(configDir, "sunsam-remote-control.json"),
+      JSON.stringify({ port: 48200 + Math.floor(Math.random() * 40), host: "lan" }),
+    );
+
+    const server = createSunsamLocalRemoteServer({
+      webRoot,
+      configDir,
+      logger: { info: () => {}, warn: () => {} },
+      requirePin: true,
+      readAntigravityQuota: async () => ({
+        groups: [
+          {
+            name: "Gemini",
+            buckets: [{ id: "5h", name: "5h", window: "fiveHour", remainingFraction: 0.85 }],
+          },
+        ],
+      }),
+      createVoiceService: () => {
+        const emitter = new Emitter<VoiceInputEvent>();
+        let receivedBytes = 0;
+        let lastLang = "";
+        return {
+          onEvent: emitter.event,
+          async start({ attemptId, language }) {
+            receivedBytes = 0;
+            lastLang = language;
+            queueMicrotask(() => emitter.fire({ attemptId, type: "started", language }));
+          },
+          async sendAudio({ chunk }) {
+            receivedBytes += chunk.byteLength;
+          },
+          async finish({ attemptId }) {
+            emitter.fire({
+              attemptId,
+              type: "completed",
+              text: `ok:${lastLang}:${receivedBytes}`,
+              language: lastLang,
+            });
+          },
+          async cancel() {},
+          dispose() {
+            emitter.dispose();
+          },
+        };
+      },
+    });
+    cleanups.push(async () => {
+      await server.stop();
+      await rm(dir, { recursive: true, force: true });
+    });
+
+    const endpoints = await server.getEndpoints();
+    const info = await server.getLanInfo();
+    expect(info.requirePin).toBe(true);
+    expect(info.pin).toMatch(/^\d{6}$/);
+    // QR must carry #p= pairId, NEVER the raw secret #k=
+    expect(new URL(endpoints.remoteUrl).hash).toMatch(/^#p=/);
+    expect(endpoints.remoteUrl).not.toContain(endpoints.login.jwt);
+
+    const pairId = new URLSearchParams(new URL(endpoints.remoteUrl).hash.slice(1)).get("p");
+
+    // Wrong PIN fails with 403
+    const wrong = await fetch(`${endpoints.origin}/api/v1/sunsam/pair`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ pin: "000000", pairId }),
+    });
+    expect(wrong.status).toBe(403);
+
+    // Correct PIN issues a per-phone token
+    const paired = await fetch(`${endpoints.origin}/api/v1/sunsam/pair`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ pin: info.pin, pairId }),
+    });
+    expect(paired.status).toBe(200);
+    const pairedBody = (await paired.json()) as { ok: boolean; token: string };
+    expect(pairedBody.ok).toBe(true);
+    expect(pairedBody.token.length).toBeGreaterThan(20);
+
+    // Paired token can check validity, fetch Google quota, and transcribe via TinyASR
+    const check = await fetch(`${endpoints.origin}/api/v1/sunsam/pair/check`, {
+      headers: { Authorization: `Bearer ${pairedBody.token}` },
+    });
+    expect(check.status).toBe(200);
+
+    const quotaRes = await fetch(`${endpoints.origin}/api/v1/sunsam/antigravity/quota`, {
+      headers: { Authorization: `Bearer ${pairedBody.token}` },
+    });
+    expect(quotaRes.status).toBe(200);
+    expect(await quotaRes.json()).toMatchObject({
+      ok: true,
+      value: { groups: [{ name: "Gemini" }] },
+    });
+
+    const pcm = new Uint8Array(3200);
+    const voiceRes = await fetch(`${endpoints.origin}/api/v1/sunsam/voice/transcribe`, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${pairedBody.token}`,
+        "Content-Type": "application/octet-stream",
+        "X-Sunsam-Voice-Language": "es-ES",
+      },
+      body: pcm,
+    });
+    expect(voiceRes.status).toBe(200);
+    expect(await voiceRes.json()).toEqual({ ok: true, text: "ok:es-ES:3200", language: "es-ES" });
+
+    // Unauthenticated quota & voice requests are rejected with 401
+    expect((await fetch(`${endpoints.origin}/api/v1/sunsam/antigravity/quota`)).status).toBe(401);
+    expect(
+      (await fetch(`${endpoints.origin}/api/v1/sunsam/voice/transcribe`, { method: "POST", body: pcm }))
+        .status,
+    ).toBe(401);
+
+    // Revoking paired clients invalidates the phone token and rotates the PIN
+    const afterRevoke = await server.revokePairedClients();
+    expect(afterRevoke.pairedCount).toBe(0);
+    const checkAfterRevoke = await fetch(`${endpoints.origin}/api/v1/sunsam/pair/check`, {
+      headers: { Authorization: `Bearer ${pairedBody.token}` },
+    });
+    expect(checkAfterRevoke.status).toBe(401);
+
+    // 5 consecutive wrong PINs trigger 429 rate limiting (even if followed by the correct PIN)
+    for (let i = 0; i < 4; i++) {
+      const r = await fetch(`${endpoints.origin}/api/v1/sunsam/pair`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ pin: "000000" }),
+      });
+      expect(r.status).toBe(403);
+    }
+    const fifthWrong = await fetch(`${endpoints.origin}/api/v1/sunsam/pair`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ pin: "000000" }),
+    });
+    expect(fifthWrong.status).toBe(429);
+    const locked = await fetch(`${endpoints.origin}/api/v1/sunsam/pair`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ pin: afterRevoke.pin }),
+    });
+    expect(locked.status).toBe(429);
   });
 });

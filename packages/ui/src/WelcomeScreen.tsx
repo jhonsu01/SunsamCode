@@ -530,8 +530,19 @@ export function LoginPanel({ active, onComplete }: LoginPanelProps) {
                 >
                   {intl.formatMessage({ id: "login.useApiKey" })}
                 </Button>
+                {/* Sunsam: permitir omitir el inicio de sesión de Z.ai directamente desde la primera pantalla. */}
+                <button
+                  type="button"
+                  className="mt-3 rounded-md px-2 py-1 text-ui-sm text-foreground-subtle underline underline-offset-4 transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  data-testid="welcome-skip-login"
+                  onClick={() => {
+                    void onComplete("skip");
+                  }}
+                >
+                  {intl.formatMessage({ id: "login.skip" })}
+                </button>
                 {/* 当前区域停用时仍保留切换入口，不能把用户锁在不可用区域。 */}
-                <div className="mt-4 flex h-7 w-full items-center justify-center">
+                <div className="mt-2 flex h-7 w-full items-center justify-center">
                   <button
                     type="button"
                     className="rounded-md px-2 text-ui-sm text-foreground-subtle underline-offset-4 transition-colors hover:text-foreground hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"

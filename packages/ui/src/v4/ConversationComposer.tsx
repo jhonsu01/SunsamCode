@@ -768,14 +768,13 @@ function ConversationComposerImpl({
   const activeShareContext = resolveAttachableShareContext(snapshot?.sharedContextImport);
   const pendingShareContext = activeShareContext?.status === "pending" ? activeShareContext : null;
   const inputApiRef = useRef<LexicalChatInputHandle | null>(null);
-  // 语音输入只在桌面本机可用（docs/chat/composer-voice-input.md）；手机远控不显示。
-  // 输入框不可用（禁用，或被审批/问答卡片隐藏）时语音输入一起不可用：按钮禁用、快捷键不注册、
-  // 进行中的录音取消。按钮、快捷键与 hook 共用这一个值。
+  // Sunsam: la voz local TinyASR también está disponible en el control remoto móvil LAN
+  // (useComposerVoiceInput ya exige que platform.microphone y voiceInputService existan).
   const voiceInputBlocked = disabled || blockingRequestId !== null;
   const voiceInput = useComposerVoiceInput({
     inputApiRef,
     sessionId,
-    enabled: !isWebRemoteControl,
+    enabled: true,
     blocked: voiceInputBlocked,
   });
   const settleVoiceInput = voiceInput.settle;
