@@ -36,8 +36,9 @@ Sunsam Code 是 [ZCode](https://github.com/zai-org/ZCode)（Z.ai）的开源分�
 
 应用会从这些 Releases **自动更新**：在 Windows 和 Linux AppImage 上会出现更新按钮（启动时、每小时或通过 _帮助 → 检查更新_）；macOS 请下载新的 `.dmg`。
 
-## 4.0.0-sunsam.11 新内容
+## 4.0.0-sunsam.12 新内容
 
+- **移动端局域网本地 HTTPS 实时麦克风（修复 Android 跳转文件选择器）**：局域网手机远控现默认启用本地自签名 IP-SAN 证书的 HTTPS（同端口自动 HTTP→HTTPS 跳转），手机浏览器可直接页内调用 `getUserMedia` 实时 16 kHz 重采样并通过 `wss://` 流式传输到桌面端 TinyASR，不再跳出聊天界面。
 - **欢迎页直达跳过、免登录局域网手机远控、6 位配对 PIN、防火墙指引、移动端 Google 配额与 TinyASR 语音输入**：在首次启动欢迎页直接提供「暂不登录」入口；局域网扫码远控不再要求登录 Z.ai 账号；二维码下方新增 6 位局域网配对 PIN（含防爆破限流与已配对设备断开）及分系统防火墙放行命令；手机端现可查看 Google（Antigravity）配额并使用本机 TinyASR 语音输入。
 - **本地语音输入（TinyASR · WebAssembly）**：以本机离线的 [TinyASR](https://huggingface.co/TelegramMessenger/TinyASR)（`Apache-2.0`）替代 Z.ai 云端 ASR，完整覆盖全部 8 种界面语言（`en`、`es`、`pt`、`fr`、`ru`、`zh-Hans`、`ja`、`ko`）及 20 多种扩展语言，默认自动跟随界面语言，支持 `tinylid` 口语自动检测与手动指定语言，模型本地缓存在 `~/.sunsam/tinyasr/`，可在「设置 → 通用」配置且无需登录 Z.ai。
 - **修复：Google 模型现可正常接收 Sunsam MCP 服务器和内置浏览器**：修复 `AiSdkModelAdapter` 在传入 `agy acp` 前丢弃 `sunsamMcpServers` 的问题，恢复 Google（Antigravity）模型对所有 Sunsam MCP 服务器及内置浏览器（`node_repl` / IAB）的实际访问。

@@ -36,8 +36,9 @@ Sunsam Code는 [ZCode](https://github.com/zai-org/ZCode)(Z.ai)의 오픈 소스 
 
 앱은 이 Releases에서 **스스로 업데이트**됩니다. Windows와 Linux AppImage에서는 업데이트 버튼이 나타나고(시작 시, 매시간 또는 _도움말 → 업데이트 확인_), macOS에서는 새 `.dmg`를 내려받으세요.
 
-## 4.0.0-sunsam.11의 새 기능
+## 4.0.0-sunsam.12의 새 기능
 
+- **로컬 HTTPS 기반 모바일 페이지 내 실시간 마이크(Android 파일 선택기 오류 수정)**: LAN 원격 제어가 자동 생성 IP-SAN 인증서의 로컬 HTTPS(동일 포트 HTTP→HTTPS 리다이렉트 포함)로 제공되어, 화면을 벗어나지 않고 `getUserMedia` 실시간 음성을 `wss://`로 데스크톱 TinyASR에 스트리밍합니다.
 - **첫 화면 건너뛰기, 계정 없는 LAN 모바일 원격 제어, 6자리 페어링 PIN, 방화벽 안내, 모바일 Google 할당량 및 TinyASR 음성 입력**: 첫 환영 화면에 **지금은 건너뛰기** 버튼 추가; Z.ai 계정 없이 LAN QR 생성 가능; QR 아래 6자리 페어링 PIN(무차별 대입 제한·기기 해제) 및 OS별 방화벽 명령 제공; 모바일에서도 Google(Antigravity) 할당량 확인 및 로컬 TinyASR 음성 받아쓰기 지원.
 - **TinyASR(WebAssembly) 로컬 음성 받아쓰기**: Z.ai 클라우드 ASR을 온디바이스 [TinyASR](https://huggingface.co/TelegramMessenger/TinyASR)(`Apache-2.0`)로 교체하여 8개 인터페이스 언어(`en`, `es`, `pt`, `fr`, `ru`, `zh-Hans`, `ja`, `ko`)와 20개 이상의 추가 언어를 지원합니다. 인터페이스 언어 자동 추적, 선택적 음성 언어 자동 감지(`tinylid`), `~/.sunsam/tinyasr/` 로컬 캐시, 설정 → 일반 옵션을 제공하며 Z.ai 로그인 없이 작동합니다.
 - **수정: Google 모델에 Sunsam MCP 서버와 내장 브라우저가 정상 전달됨**: `AiSdkModelAdapter`가 `agy acp`로 넘기기 전에 `sunsamMcpServers`를 누락하던 버그를 수정하여 Google(Antigravity) 모델에서 모든 Sunsam MCP 서버와 내장 브라우저(`node_repl` / IAB)를 실제로 사용할 수 있게 되었습니다.

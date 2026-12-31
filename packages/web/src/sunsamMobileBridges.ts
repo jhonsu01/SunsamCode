@@ -1,8 +1,7 @@
 /**
  * Sunsam: puentes del cliente web móvil LAN hacia el servidor local del escritorio:
  * 1. Cuota de Google (Antigravity) vía `window.zcode.sunsamAntigravity.quota`
- * 2. Dictado local con TinyASR vía `IVoiceInputService` (WebSocket en vivo cuando hay
- *    `getUserMedia`, o subida PCM16 one-shot sobre HTTP LAN cuando usa el grabador nativo).
+ * 2. Dictado local en tiempo real con TinyASR vía `IVoiceInputService` sobre WebSocket seguro (`wss://`).
  */
 import type { SunsamAntigravityQuota, SunsamAntigravityResult } from "@zcode/shared";
 
@@ -82,13 +81,11 @@ export function installSunsamMobileQuotaBridge(
 interface MobileVoiceSession {
   attemptId: string;
   language: string;
-  mode: "ws" | "http";
   socket: WebSocket | null;
   started: boolean;
   finishRequested: boolean;
   settled: boolean;
   pending: Uint8Array[];
-  httpChunks: Uint8Array[];
   abortController: AbortController;
 }
 
@@ -104,23 +101,10 @@ function toArrayBuffer(bytes: Uint8Array): ArrayBuffer {
   return copy;
 }
 
-function concatToArrayBuffer(chunks: readonly Uint8Array[]): ArrayBuffer {
-  const total = chunks.reduce((sum, c) => sum + c.byteLength, 0);
-  const copy = new ArrayBuffer(total);
-  const view = new Uint8Array(copy);
-  let offset = 0;
-  for (const c of chunks) {
-    view.set(c, offset);
-    offset += c.byteLength;
-  }
-  return copy;
-}
-
 /**
  * Implementación de `IVoiceInputService` para el navegador móvil en LAN.
- * - Si el navegador soporta `getUserMedia` (HTTPS / Tailscale / localhost): streaming en tiempo real por WebSocket.
- * - Si el navegador está sobre HTTP LAN sin `getUserMedia`: acumula el audio capturado por el grabador nativo
- *   y lo envía a `POST /api/v1/sunsam/voice/transcribe` para que TinyASR en el escritorio lo transcriba.
+ * Transmite PCM16LE 16 kHz en tiempo real por WebSocket (`wss://.../api/v1/sunsam/voice/ws`)
+ * al motor TinyASR local del escritorio y recibe transcripciones parciales y finales al instante.
  */
 export function createSunsamMobileVoiceInputService(
   origin: string,
@@ -192,6 +176,7 @@ export function createSunsamMobileVoiceInputService(
     const ws = new WebSocket(
       toWsUrl(origin, `/api/v1/sunsam/voice/ws?token=${encodeURIComponent(wsToken)}`),
     );
+    ws.binaryType = "arraybuffer";
     session.socket = ws;
     ws.onopen = () => {
       if (current !== session || session.settled) {
@@ -244,54 +229,6 @@ export function createSunsamMobileVoiceInputService(
     };
   }
 
-  async function finishViaHttp(session: MobileVoiceSession): Promise<void> {
-    const token = getToken();
-    if (!token) {
-      emit(session, { attemptId: session.attemptId, type: "error", code: "unauthorized" });
-      release(session);
-      return;
-    }
-    const bodyBytes = concatToArrayBuffer(session.httpChunks);
-    try {
-      const res = await fetch(`${origin}/api/v1/sunsam/voice/transcribe`, {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${token}`,
-          "Content-Type": "application/octet-stream",
-          "X-Sunsam-Voice-Language": session.language,
-        },
-        body: bodyBytes,
-        signal: session.abortController.signal,
-      });
-      const body = (await res.json().catch(() => ({}))) as {
-        ok?: boolean;
-        text?: string;
-        language?: string;
-        code?: VoiceErrorCode;
-      };
-      if (res.ok && body.ok) {
-        emit(session, {
-          attemptId: session.attemptId,
-          type: "completed",
-          text: body.text ?? "",
-          language: body.language,
-        });
-      } else {
-        emit(session, {
-          attemptId: session.attemptId,
-          type: "error",
-          code: body.code ?? (res.status === 401 ? "unauthorized" : "failed"),
-        });
-      }
-    } catch {
-      if (!session.abortController.signal.aborted) {
-        emit(session, { attemptId: session.attemptId, type: "error", code: "network" });
-      }
-    } finally {
-      release(session);
-    }
-  }
-
   return {
     onEvent(listener) {
       listeners.add(listener);
@@ -307,36 +244,22 @@ export function createSunsamMobileVoiceInputService(
         previous.settled = true;
         release(previous);
       }
-      const hasLiveMic =
-        typeof navigator !== "undefined" && Boolean(navigator.mediaDevices?.getUserMedia);
       const session: MobileVoiceSession = {
         attemptId,
         language,
-        mode: hasLiveMic ? "ws" : "http",
         socket: null,
         started: false,
         finishRequested: false,
         settled: false,
         pending: [],
-        httpChunks: [],
         abortController: new AbortController(),
       };
       current = session;
-      if (session.mode === "ws") {
-        void openVoiceWebSocket(session);
-      } else {
-        // En modo HTTP LAN (grabador nativo), emitimos `started` de inmediato para no bloquear la UI.
-        session.started = true;
-        queueMicrotask(() => emit(session, { attemptId, type: "started" }));
-      }
+      void openVoiceWebSocket(session);
     },
     async sendAudio({ attemptId, chunk }) {
       const session = current;
       if (!session || session.attemptId !== attemptId || session.finishRequested || session.settled) {
-        return;
-      }
-      if (session.mode === "http") {
-        session.httpChunks.push(chunk.slice());
         return;
       }
       if (!session.started || !session.socket || session.socket.readyState !== WebSocket.OPEN) {
@@ -351,10 +274,6 @@ export function createSunsamMobileVoiceInputService(
         return;
       }
       session.finishRequested = true;
-      if (session.mode === "http") {
-        void finishViaHttp(session);
-        return;
-      }
       if (session.started && session.socket?.readyState === WebSocket.OPEN) {
         session.socket.send(JSON.stringify({ type: "finish", attemptId }));
       }

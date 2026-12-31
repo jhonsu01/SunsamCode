@@ -1,13 +1,15 @@
 /**
- * 麦克风 PCM 采集：getUserMedia → AudioWorklet → 16kHz 单声道 PCM16LE，每 100ms（3200 字节）一块。
+ * 麦克风 PCM 采集：getUserMedia → AudioWorklet（带重采样）→ 16kHz 单声道 PCM16LE，每 100ms（3200 字节）一块。
  *
- * AudioContext 直接以 16kHz 创建，由 Chromium 完成重采样，worklet 只做 Float32 → Int16 和分块。
- * 第一版只在桌面端（Electron/Chromium）启用，不需要兼容不支持自定义采样率的浏览器。
+ * Sunsam: compatible tanto con escritorio (Electron) como con navegadores móviles (Android Chrome /
+ * iOS Safari sobre HTTPS local). Crea el AudioContext a la frecuencia nativa del dispositivo y
+ * remuestrea en tiempo real a 16 kHz dentro del worklet (con fallback a ScriptProcessorNode si un
+ * navegador móvil no soporta AudioWorklet), evitando tanto el silencio en móviles como salir de la app.
  */
 const SAMPLE_RATE = 16000;
 const CHUNK_SAMPLES = 1600;
 
-// worklet 必须是独立脚本；用 Blob URL 加载，桌面 file:// 与开发服务器下行为一致。
+// worklet 必须是独立脚本；用 Blob URL 加载，桌面 file:// 与移动端 HTTPS 下行为一致。
 const WORKLET_SOURCE = `
 class ZCodePcmCapture extends AudioWorkletProcessor {
   constructor() {
@@ -16,12 +18,31 @@ class ZCodePcmCapture extends AudioWorkletProcessor {
     this.offset = 0;
     this.peak = 0;
     this.running = true;
+    this.ratio = sampleRate / ${SAMPLE_RATE};
+    this.accSum = 0;
+    this.accWeight = 0;
     this.port.onmessage = (event) => {
       if (event.data !== "flush" || !this.running) return;
       this.running = false;
+      if (this.accWeight > 0) {
+        this.pushSample(this.accSum / this.accWeight);
+        this.accSum = 0;
+        this.accWeight = 0;
+      }
       if (this.offset > 0) this.post(this.buffer.slice(0, this.offset));
       this.port.postMessage({ type: "flushed" });
     };
+  }
+  pushSample(value) {
+    const abs = value < 0 ? -value : value;
+    if (abs > this.peak) this.peak = abs;
+    const clamped = value > 1 ? 1 : value < -1 ? -1 : value;
+    this.buffer[this.offset++] = clamped < 0 ? clamped * 32768 : clamped * 32767;
+    if (this.offset === ${CHUNK_SAMPLES}) {
+      this.post(this.buffer);
+      this.buffer = new Int16Array(${CHUNK_SAMPLES});
+      this.offset = 0;
+    }
   }
   post(samples) {
     const bytes = new Uint8Array(samples.buffer, samples.byteOffset, samples.byteLength).slice();
@@ -33,18 +54,29 @@ class ZCodePcmCapture extends AudioWorkletProcessor {
     const channels = inputs[0];
     if (!channels || channels.length === 0) return true;
     const length = channels[0].length;
+    const ratio = this.ratio;
     for (let i = 0; i < length; i++) {
       let value = 0;
       for (let c = 0; c < channels.length; c++) value += channels[c][i];
       value /= channels.length;
-      const abs = value < 0 ? -value : value;
-      if (abs > this.peak) this.peak = abs;
-      const clamped = value > 1 ? 1 : value < -1 ? -1 : value;
-      this.buffer[this.offset++] = clamped < 0 ? clamped * 32768 : clamped * 32767;
-      if (this.offset === ${CHUNK_SAMPLES}) {
-        this.post(this.buffer);
-        this.buffer = new Int16Array(${CHUNK_SAMPLES});
-        this.offset = 0;
+      if (ratio === 1) {
+        this.pushSample(value);
+        continue;
+      }
+      let remaining = 1;
+      while (remaining > 0) {
+        const needed = ratio - this.accWeight;
+        if (remaining < needed) {
+          this.accSum += value * remaining;
+          this.accWeight += remaining;
+          remaining = 0;
+        } else {
+          this.accSum += value * needed;
+          this.pushSample(this.accSum / ratio);
+          this.accSum = 0;
+          this.accWeight = 0;
+          remaining -= needed;
+        }
       }
     }
     return true;
@@ -68,24 +100,36 @@ export interface PcmCapture {
   abort(): void;
 }
 
+function resolveAudioContextCtor(): typeof AudioContext {
+  const ctor =
+    globalThis.AudioContext ??
+    (globalThis as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+  if (!ctor) {
+    throw new DOMException("Web Audio API unavailable", "NotSupportedError");
+  }
+  return ctor;
+}
+
 export async function startPcmCapture(handlers: {
   /** chunk：100ms PCM16；peak：该块的峰值电平（满量程 1），用于音量点阵 */
   onChunk: (chunk: Uint8Array, peak: number) => void;
   /** 录音中设备断开（音轨 ended） */
   onEnded: () => void;
-  /** En navegador móvil sobre HTTP LAN (sin getUserMedia), la captura nativa entrega el clip y termina sola. */
-  onAutoStop?: () => void;
-  /** El usuario canceló el grabador nativo del móvil sin grabar audio. */
-  onCancelled?: () => void;
 }): Promise<PcmCapture> {
   if (typeof navigator === "undefined" || !navigator.mediaDevices?.getUserMedia) {
-    return startNativeFileAudioCapture(handlers);
+    throw new DOMException(
+      "Microphone capture requires a secure HTTPS context.",
+      "InsecureContextError",
+    );
   }
   // getUserMedia 的 DOMException 原样抛出，由调用方按 name 分类。
   const stream = await navigator.mediaDevices.getUserMedia({
     audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true },
   });
-  const context = new AudioContext({ sampleRate: SAMPLE_RATE });
+  const AudioCtx = resolveAudioContextCtor();
+  // Usamos la frecuencia nativa del dispositivo (p. ej. 48 kHz en Android/iOS) y remuestreamos
+  // a 16 kHz en el procesador para evitar silencio o errores de hardware en navegadores móviles.
+  const context = new AudioCtx();
   let released = false;
   let peak = 0;
   let samples = 0;
@@ -95,162 +139,156 @@ export async function startPcmCapture(handlers: {
     for (const track of stream.getTracks()) track.stop();
     void context.close().catch(() => undefined);
   };
-  try {
-    const url = URL.createObjectURL(new Blob([WORKLET_SOURCE], { type: "text/javascript" }));
+
+  if (context.state === "suspended") {
     try {
-      await context.audioWorklet.addModule(url);
-    } finally {
-      URL.revokeObjectURL(url);
+      await context.resume();
+    } catch {
+      // Continuamos; algunos navegadores reanudan al conectar la fuente.
     }
-  } catch (error) {
-    release();
-    throw error;
   }
-  const source = context.createMediaStreamSource(stream);
-  const node = new AudioWorkletNode(context, "zcode-pcm-capture", {
-    numberOfInputs: 1,
-    numberOfOutputs: 0,
-  });
-  let resolveFlushed: (() => void) | null = null;
-  node.port.onmessage = (
-    event: MessageEvent<{ type: string; bytes?: Uint8Array; peak?: number }>,
-  ) => {
-    if (released) return;
-    if (event.data.type === "audio" && event.data.bytes) {
-      peak = Math.max(peak, event.data.peak ?? 0);
-      samples += event.data.bytes.byteLength / 2;
-      handlers.onChunk(event.data.bytes, event.data.peak ?? 0);
-    } else if (event.data.type === "flushed") {
-      resolveFlushed?.();
-    }
-  };
+
   for (const track of stream.getAudioTracks()) {
     track.addEventListener("ended", () => {
       if (!released) handlers.onEnded();
     });
   }
-  source.connect(node);
+
+  const source = context.createMediaStreamSource(stream);
+
+  // Ruta principal: AudioWorklet (baja latencia, sin bloquear el hilo principal).
+  if (typeof AudioWorkletNode !== "undefined" && context.audioWorklet) {
+    try {
+      const url = URL.createObjectURL(new Blob([WORKLET_SOURCE], { type: "text/javascript" }));
+      try {
+        await context.audioWorklet.addModule(url);
+      } finally {
+        URL.revokeObjectURL(url);
+      }
+      const node = new AudioWorkletNode(context, "zcode-pcm-capture", {
+        numberOfInputs: 1,
+        numberOfOutputs: 0,
+      });
+      let resolveFlushed: (() => void) | null = null;
+      node.port.onmessage = (
+        event: MessageEvent<{ type: string; bytes?: Uint8Array; peak?: number }>,
+      ) => {
+        if (released) return;
+        if (event.data.type === "audio" && event.data.bytes) {
+          peak = Math.max(peak, event.data.peak ?? 0);
+          samples += event.data.bytes.byteLength / 2;
+          handlers.onChunk(event.data.bytes, event.data.peak ?? 0);
+        } else if (event.data.type === "flushed") {
+          resolveFlushed?.();
+        }
+      };
+      source.connect(node);
+      return {
+        async stop() {
+          if (!released) {
+            const flushed = new Promise<void>((resolve) => {
+              resolveFlushed = resolve;
+              // Límite de seguridad por si el worklet se detuvo en segundo plano en móvil.
+              setTimeout(resolve, 400);
+            });
+            node.port.postMessage("flush");
+            await flushed;
+          }
+          release();
+          return { peak, durationMs: (samples / SAMPLE_RATE) * 1000, bytes: samples * 2 };
+        },
+        abort: release,
+      };
+    } catch {
+      // Si el navegador móvil bloqueó AudioWorklet con Blob URL, caemos al fallback ScriptProcessor.
+    }
+  }
+
+  // Fallback dentro de la misma página (sin salir de la app) para WebViews antiguos sin AudioWorklet.
+  const processor = context.createScriptProcessor(4096, 1, 1);
+  const silentGain = context.createGain();
+  silentGain.gain.value = 0;
+  const ratio = context.sampleRate / SAMPLE_RATE;
+  let buffer = new Int16Array(CHUNK_SAMPLES);
+  let offset = 0;
+  let chunkPeak = 0;
+  let accSum = 0;
+  let accWeight = 0;
+
+  const emitChunk = (pcm: Int16Array) => {
+    const bytes = new Uint8Array(pcm.buffer, pcm.byteOffset, pcm.byteLength).slice();
+    const p = chunkPeak;
+    chunkPeak = 0;
+    peak = Math.max(peak, p);
+    samples += pcm.length;
+    handlers.onChunk(bytes, p);
+  };
+
+  const pushSample = (value: number) => {
+    const abs = value < 0 ? -value : value;
+    if (abs > chunkPeak) chunkPeak = abs;
+    const clamped = value > 1 ? 1 : value < -1 ? -1 : value;
+    buffer[offset++] = clamped < 0 ? clamped * 32768 : clamped * 32767;
+    if (offset === CHUNK_SAMPLES) {
+      emitChunk(buffer);
+      buffer = new Int16Array(CHUNK_SAMPLES);
+      offset = 0;
+    }
+  };
+
+  processor.onaudioprocess = (event) => {
+    if (released) return;
+    const input = event.inputBuffer.getChannelData(0);
+    for (let i = 0; i < input.length; i++) {
+      const value = input[i] ?? 0;
+      if (ratio === 1) {
+        pushSample(value);
+        continue;
+      }
+      let remaining = 1;
+      while (remaining > 0) {
+        const needed = ratio - accWeight;
+        if (remaining < needed) {
+          accSum += value * remaining;
+          accWeight += remaining;
+          remaining = 0;
+        } else {
+          accSum += value * needed;
+          pushSample(accSum / ratio);
+          accSum = 0;
+          accWeight = 0;
+          remaining -= needed;
+        }
+      }
+    }
+  };
+
+  source.connect(processor);
+  processor.connect(silentGain);
+  silentGain.connect(context.destination);
+
   return {
     async stop() {
       if (!released) {
-        const flushed = new Promise<void>((resolve) => {
-          resolveFlushed = resolve;
-        });
-        node.port.postMessage("flush");
-        await flushed;
+        if (accWeight > 0) {
+          pushSample(accSum / accWeight);
+          accSum = 0;
+          accWeight = 0;
+        }
+        if (offset > 0) {
+          emitChunk(buffer.slice(0, offset));
+          offset = 0;
+        }
+        processor.disconnect();
+        silentGain.disconnect();
       }
       release();
       return { peak, durationMs: (samples / SAMPLE_RATE) * 1000, bytes: samples * 2 };
     },
-    abort: release,
-  };
-}
-
-/**
- * Sunsam: fallback de captura de voz para navegadores móviles en LAN sobre HTTP
- * (donde `navigator.mediaDevices.getUserMedia` no existe por contexto no seguro).
- * Abre el grabador nativo de audio del teléfono, decodifica a PCM16LE 16 kHz mono
- * en memoria y entrega los bloques exactamente igual que AudioWorklet.
- */
-function startNativeFileAudioCapture(handlers: {
-  onChunk: (chunk: Uint8Array, peak: number) => void;
-  onEnded: () => void;
-  onAutoStop?: () => void;
-  onCancelled?: () => void;
-}): Promise<PcmCapture> {
-  if (typeof document === "undefined") {
-    return Promise.reject(new DOMException("Microphone unavailable", "NotFoundError"));
-  }
-  let aborted = false;
-  let peak = 0;
-  let samples = 0;
-
-  const input = document.createElement("input");
-  input.type = "file";
-  input.accept = "audio/*";
-  input.setAttribute("capture", "microphone");
-  input.style.display = "none";
-  document.body.appendChild(input);
-
-  const cleanup = () => {
-    input.onchange = null;
-    input.oncancel = null;
-    input.remove();
-  };
-
-  const handleFile = async (file: File) => {
-    const AudioCtx =
-      globalThis.AudioContext ??
-      (globalThis as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
-    if (!AudioCtx) {
-      handlers.onEnded();
-      return;
-    }
-    const arrayBuffer = await file.arrayBuffer();
-    if (aborted) return;
-    const decodeCtx = new AudioCtx();
-    let decoded: AudioBuffer;
-    try {
-      decoded = await decodeCtx.decodeAudioData(arrayBuffer);
-    } finally {
-      void decodeCtx.close().catch(() => undefined);
-    }
-    if (aborted) return;
-    const targetLength = Math.max(1, Math.ceil(decoded.duration * SAMPLE_RATE));
-    const offline = new OfflineAudioContext(1, targetLength, SAMPLE_RATE);
-    const source = offline.createBufferSource();
-    source.buffer = decoded;
-    source.connect(offline.destination);
-    source.start(0);
-    const rendered = await offline.startRendering();
-    if (aborted) return;
-    const floatData = rendered.getChannelData(0);
-    for (let off = 0; off < floatData.length; off += CHUNK_SAMPLES) {
-      const end = Math.min(off + CHUNK_SAMPLES, floatData.length);
-      const count = end - off;
-      const int16 = new Int16Array(count);
-      let chunkPeak = 0;
-      for (let i = 0; i < count; i++) {
-        const v = floatData[off + i] ?? 0;
-        const abs = v < 0 ? -v : v;
-        if (abs > chunkPeak) chunkPeak = abs;
-        const clamped = v > 1 ? 1 : v < -1 ? -1 : v;
-        int16[i] = clamped < 0 ? clamped * 32768 : clamped * 32767;
-      }
-      if (chunkPeak > peak) peak = chunkPeak;
-      samples += count;
-      handlers.onChunk(new Uint8Array(int16.buffer, int16.byteOffset, int16.byteLength), chunkPeak);
-    }
-    handlers.onAutoStop?.();
-  };
-
-  input.onchange = () => {
-    const file = input.files?.[0];
-    cleanup();
-    if (aborted) return;
-    if (!file) {
-      handlers.onCancelled?.();
-      return;
-    }
-    void handleFile(file).catch(() => {
-      if (!aborted) handlers.onEnded();
-    });
-  };
-  input.oncancel = () => {
-    cleanup();
-    if (!aborted) handlers.onCancelled?.();
-  };
-
-  input.click();
-
-  return Promise.resolve({
-    async stop() {
-      cleanup();
-      return { peak, durationMs: (samples / SAMPLE_RATE) * 1000, bytes: samples * 2 };
-    },
     abort() {
-      aborted = true;
-      cleanup();
+      processor.disconnect();
+      silentGain.disconnect();
+      release();
     },
-  });
+  };
 }

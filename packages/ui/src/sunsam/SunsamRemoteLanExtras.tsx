@@ -128,6 +128,9 @@ export function SunsamRemoteLanExtras({ refreshKey }: { refreshKey?: string }) {
           <p className="mt-1.5 text-center text-ui-xs/relaxed text-foreground-subtle">
             {intl.formatMessage({ id: "sunsam.remote.pin.description" })}
           </p>
+          <p className="mt-1 text-center text-[11px]/relaxed text-foreground-subtle/80">
+            {intl.formatMessage({ id: "sunsam.remote.https.hint" })}
+          </p>
         </div>
       ) : null}
 

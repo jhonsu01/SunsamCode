@@ -1,4 +1,5 @@
 import { mkdtemp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
+import { request as httpsRequest } from "node:https";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
@@ -11,6 +12,7 @@ import {
   listSunsamRemoteAddresses,
   resolveSunsamRemoteHost,
 } from "../src/main/sunsamLocalRemoteRelay.js";
+import { ensureSunsamLocalTlsCert } from "../src/main/sunsamLocalTlsCert.js";
 
 type Message = Record<string, unknown>;
 
@@ -400,5 +402,206 @@ describe("Sunsam LAN pairing PIN, firewall helper, Google quota, and mobile voic
       body: JSON.stringify({ pin: afterRevoke.pin }),
     });
     expect(locked.status).toBe(429);
+  });
+
+  it("serves mobile over local HTTPS + WSS (with HTTP->HTTPS redirect) while desktop stays HTTP loopback", async () => {
+    const dir = await mkdtemp(join(tmpdir(), "sunsam-remote-https-"));
+    const webRoot = join(dir, "web");
+    await mkdir(webRoot, { recursive: true });
+    await writeFile(join(webRoot, "index.html"), "<!doctype html><title>remote-https</title>");
+    const configDir = join(dir, "config");
+    await mkdir(configDir, { recursive: true });
+    await writeFile(
+      join(configDir, "sunsam-remote-control.json"),
+      JSON.stringify({ port: 48300 + Math.floor(Math.random() * 40), host: "127.0.0.1" }),
+    );
+
+    const server = createSunsamLocalRemoteServer({
+      webRoot,
+      configDir,
+      logger: { info: () => {}, warn: () => {} },
+      requirePin: true,
+      useHttps: true,
+      createVoiceService: () => {
+        const emitter = new Emitter<VoiceInputEvent>();
+        let receivedBytes = 0;
+        let lastLang = "";
+        return {
+          onEvent: emitter.event,
+          async start({ attemptId, language }) {
+            receivedBytes = 0;
+            lastLang = language;
+            queueMicrotask(() => emitter.fire({ attemptId, type: "started", language }));
+          },
+          async sendAudio({ attemptId, chunk }) {
+            receivedBytes += chunk.byteLength;
+            emitter.fire({ attemptId, type: "result", text: `parcial:${receivedBytes}`, language: lastLang });
+          },
+          async finish({ attemptId }) {
+            emitter.fire({
+              attemptId,
+              type: "completed",
+              text: `final:${lastLang}:${receivedBytes}`,
+              language: lastLang,
+            });
+          },
+          async cancel() {},
+          dispose() {
+            emitter.dispose();
+          },
+        };
+      },
+    });
+    cleanups.push(async () => {
+      await server.stop();
+      await rm(dir, { recursive: true, force: true });
+    });
+
+    const endpoints = await server.getEndpoints();
+    const info = await server.getLanInfo();
+    expect(endpoints.remoteUrl).toMatch(new RegExp(`^https://127\\.0\\.0\\.1:${info.port}/remote/v4#p=`));
+    expect(endpoints.origin).toMatch(/^http:\/\/127\.0\.0\.1:\d+$/);
+    expect(endpoints.relayWsUrl).toMatch(/^ws:\/\/127\.0\.0\.1:\d+\/api\/v1\/remote\/ws2$/);
+    expect(new URL(endpoints.origin).port).not.toBe(String(info.port));
+
+    // Cached TLS cert has valid PEM and is reused across calls
+    const tls = JSON.parse(await readFile(join(configDir, "sunsam-remote-tls.json"), "utf8")) as {
+      certPem: string;
+      keyPem: string;
+      sans: string[];
+    };
+    expect(tls.certPem).toContain("BEGIN CERTIFICATE");
+    expect(tls.sans).toContain("127.0.0.1");
+    const reused = await ensureSunsamLocalTlsCert(configDir, ["127.0.0.1"]);
+    expect(reused.certPem).toBe(tls.certPem);
+
+    // Plain HTTP hit on the LAN port redirects 302 to HTTPS
+    const httpHit = await fetch(`http://127.0.0.1:${info.port}/remote/v4`, { redirect: "manual" });
+    expect(httpHit.status).toBe(302);
+    expect(httpHit.headers.get("location")).toBe(`https://127.0.0.1:${info.port}/remote/v4`);
+
+    // Helper using Node's native TLS verification against our generated self-signed cert
+    const httpsReq = (
+      path: string,
+      opts: { method?: string; headers?: Record<string, string>; body?: string } = {},
+    ) =>
+      new Promise<{ status: number; text: string }>((resolveReq, rejectReq) => {
+        const req = httpsRequest(
+          {
+            hostname: "127.0.0.1",
+            port: info.port,
+            path,
+            method: opts.method ?? "GET",
+            headers: opts.headers,
+            ca: tls.certPem,
+          },
+          (res) => {
+            const chunks: Buffer[] = [];
+            res.on("data", (c) => chunks.push(Buffer.from(c as Buffer)));
+            res.on("end", () =>
+              resolveReq({
+                status: res.statusCode ?? 0,
+                text: Buffer.concat(chunks).toString("utf8"),
+              }),
+            );
+          },
+        );
+        req.on("error", rejectReq);
+        if (opts.body) req.write(opts.body);
+        req.end();
+      });
+
+    // 1. Static SPA over HTTPS
+    const page = await httpsReq("/remote/v4");
+    expect(page.status).toBe(200);
+    expect(page.text).toContain("<title>remote-https</title>");
+
+    // 2. PIN pairing over HTTPS
+    const pairRes = await httpsReq("/api/v1/sunsam/pair", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ pin: info.pin }),
+    });
+    expect(pairRes.status).toBe(200);
+    const { token: phoneJwt } = JSON.parse(pairRes.text) as { ok: boolean; token: string };
+
+    // 3. Real-time voice dictation over WSS (simulating mobile in-page mic stream)
+    const voiceTokenRes = await httpsReq("/api/v1/sunsam/voice/token", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${phoneJwt}` },
+    });
+    expect(voiceTokenRes.status).toBe(200);
+    const { token: wsToken } = JSON.parse(voiceTokenRes.text) as { ok: boolean; token: string };
+
+    const voiceEvents = await new Promise<Message[]>((resolveEvents, rejectEvents) => {
+      const ws = new WebSocket(`wss://127.0.0.1:${info.port}/api/v1/sunsam/voice/ws?token=${encodeURIComponent(wsToken)}`, {
+        ca: tls.certPem,
+      });
+      const events: Message[] = [];
+      ws.on("open", () => {
+        ws.send(JSON.stringify({ type: "start", attemptId: "m1", language: "es-ES" }));
+      });
+      ws.on("message", (raw) => {
+        const ev = JSON.parse(String(raw)) as Message;
+        events.push(ev);
+        if (ev.type === "started") {
+          ws.send(Buffer.alloc(3200, 7));
+          ws.send(JSON.stringify({ type: "finish", attemptId: "m1" }));
+        } else if (ev.type === "completed") {
+          ws.close();
+          resolveEvents(events);
+        }
+      });
+      ws.on("error", rejectEvents);
+    });
+    expect(voiceEvents).toEqual([
+      { attemptId: "m1", type: "started", language: "es-ES" },
+      { attemptId: "m1", type: "result", text: "parcial:3200", language: "es-ES" },
+      { attemptId: "m1", type: "completed", text: "final:es-ES:3200", language: "es-ES" },
+    ]);
+
+    // 4. Desktop loopback WS <-> Mobile WSS Relay V2 pairing works end-to-end
+    const regRes = await fetch(`${endpoints.origin}/api/v1/remote/device`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${endpoints.login.jwt}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ device_mid: "m-https" }),
+    });
+    const deviceSid = String(((await regRes.json()) as { data: { device_sid: string } }).data.device_sid);
+    const devTokRes = await fetch(`${endpoints.origin}/api/v1/remote/token`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${endpoints.login.jwt}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ role: "device" }),
+    });
+    const devTok = String(((await devTokRes.json()) as { data: { token: string } }).data.token);
+    const desktopWs = await Client.open(`${endpoints.relayWsUrl}?token=${devTok}`);
+    cleanups.push(async () => desktopWs.close());
+    desktopWs.send({ type: "auth_init", device_sid: deviceSid, client_ts: 1 });
+    expect(await desktopWs.next()).toMatchObject({ type: "auth_ack", pair_status: "waiting" });
+
+    const termTokRes = await httpsReq("/api/v1/remote/token", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${phoneJwt}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ role: "terminal" }),
+    });
+    const termTok = String((JSON.parse(termTokRes.text) as { data: { token: string } }).data.token);
+    const mobileSocket = new WebSocket(
+      `wss://127.0.0.1:${info.port}/api/v1/remote/ws2?token=${encodeURIComponent(termTok)}`,
+      { ca: tls.certPem },
+    );
+    await new Promise<void>((res, rej) => {
+      mobileSocket.once("open", () => res());
+      mobileSocket.once("error", rej);
+    });
+    const mobileClient = new Client(mobileSocket);
+    cleanups.push(async () => mobileClient.close());
+    mobileClient.send({ type: "auth_init", device_sid: deviceSid, client_ts: 1 });
+    expect(await mobileClient.next()).toMatchObject({ type: "auth_ack", pair_status: "matched" });
+    expect(await desktopWs.next()).toMatchObject({ type: "pair_status_ack", pair_status: "matched" });
+
+    mobileClient.send({ type: "data", payload: { zcode_type: "https-ping" } });
+    expect(await desktopWs.next()).toMatchObject({
+      type: "data",
+      payload: { zcode_type: "https-ping" },
+    });
   });
 });

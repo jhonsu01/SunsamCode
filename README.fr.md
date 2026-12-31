@@ -36,8 +36,9 @@ Les installateurs sont publiés dans les **[Releases](https://github.com/jhonsu0
 
 L'app **se met à jour toute seule** depuis ces Releases : sous Windows et avec l'AppImage Linux, le bouton de mise à jour apparaît (au démarrage, toutes les heures ou via _Aide → Rechercher des mises à jour_) ; sous macOS, téléchargez le nouveau `.dmg`.
 
-## Nouveautés de la 4.0.0-sunsam.11
+## Nouveautés de la 4.0.0-sunsam.12
 
+- **Microphone mobile en direct dans la page via HTTPS local (corrige le sélecteur de fichiers Android)** : le contrôle distant LAN sert désormais en HTTPS local avec certificat IP-SAN auto-signé (et redirection HTTP→HTTPS sur le même port), permettant la capture `getUserMedia` en direct par `wss://` vers TinyASR sans quitter l'écran.
 - **Ignorer dès le premier écran, contrôle mobile LAN sans compte avec code PIN à 6 chiffres, guide pare-feu, quota Google et dictée TinyASR sur mobile** : bouton **Ignorer pour le moment** sur l'écran d'accueil initial ; QR LAN sans compte Z.ai ; PIN d'appairage à 6 chiffres sous le QR (anti force brute et révocation) et commandes pare-feu ; quota Google (Antigravity) et dictée locale TinyASR sur mobile.
 - **Dictée vocale locale avec TinyASR (WebAssembly)** : remplace l'ASR cloud de Z.ai par [TinyASR](https://huggingface.co/TelegramMessenger/TinyASR) en local (`Apache-2.0`), couvrant les 8 langues de l'interface (`en`, `es`, `pt`, `fr`, `ru`, `zh-Hans`, `ja`, `ko`) et plus de 20 langues supplémentaires, avec suivi automatique de la langue de l'interface, détection vocale automatique optionnelle (`tinylid`), cache local dans `~/.sunsam/tinyasr/`, réglage dans Paramètres → Général et sans connexion Z.ai.
 - **Correction : les modèles Google reçoivent désormais les serveurs MCP de Sunsam et le navigateur intégré** : correction de la perte de `sunsamMcpServers` dans `AiSdkModelAdapter` avant `agy acp`, restaurant tous les serveurs MCP de Sunsam et l'accès réel au navigateur intégré (`node_repl` / IAB) pour les modèles Google (Antigravity).

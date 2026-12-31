@@ -7,6 +7,7 @@ export type VoiceInputOs = "mac" | "windows" | "linux";
 
 export type VoiceInputFailure =
   | "permission_denied"
+  | "insecure_context"
   | "no_device"
   | "device_busy"
   | "device_ended"
@@ -33,8 +34,14 @@ export function resolveVoiceInputOs(userAgent: string): VoiceInputOs {
 /** getUserMedia 的 DOMException.name → 失败分类 */
 export function classifyGetUserMediaError(name: string): VoiceInputFailure {
   switch (name) {
-    case "NotAllowedError":
+    case "InsecureContextError":
+      return "insecure_context";
     case "SecurityError":
+      if (typeof window !== "undefined" && !window.isSecureContext) {
+        return "insecure_context";
+      }
+      return "permission_denied";
+    case "NotAllowedError":
       return "permission_denied";
     case "NotFoundError":
     case "OverconstrainedError":
@@ -76,6 +83,8 @@ export function resolveVoiceInputFailureNotice(
       return os === "linux"
         ? { messageId: "voiceInput.error.permissionDenied.linux" }
         : { permissionGuide: true };
+    case "insecure_context":
+      return { messageId: "sunsam.voice.error.insecureContext" };
     case "silent":
       return withSettings("voiceInput.error.silent", "privacy");
     case "no_device":

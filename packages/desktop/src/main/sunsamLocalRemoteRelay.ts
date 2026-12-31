@@ -15,6 +15,8 @@ import { createReadStream } from "node:fs";
 import { randomBytes, randomInt, timingSafeEqual } from "node:crypto";
 import { mkdir, readFile, stat, writeFile } from "node:fs/promises";
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
+import type { Server as HttpsServer } from "node:https";
+import type { Server as NetServer, Socket } from "node:net";
 import { networkInterfaces } from "node:os";
 import { dirname, extname, join, normalize, resolve, sep } from "node:path";
 import type { Duplex } from "node:stream";
@@ -32,6 +34,10 @@ import {
   SunsamLocalRelayV2,
   type SunsamRelayDeviceRecord,
 } from "./sunsamLocalRelayProtocol.js";
+import {
+  createSunsamDualTlsListeners,
+  ensureSunsamLocalTlsCert,
+} from "./sunsamLocalTlsCert.js";
 
 export const SUNSAM_REMOTE_DEFAULT_PORT = 47831;
 const REMOTE_ROUTE = "/remote/v4";
@@ -50,6 +56,8 @@ export interface SunsamRemoteControlConfig {
   /** "auto" (Tailscale si está activo, si no la red local), "lan", "tailscale" o un host fijo. */
   host?: SunsamRemoteHostMode | string;
   port?: number;
+  /** Sirve el cliente móvil por HTTPS local (requerido para micrófono en vivo en móvil). */
+  https?: boolean;
 }
 
 interface Logger {
@@ -274,6 +282,12 @@ export interface SunsamLocalRemoteServerOptions {
   logger: Logger;
   /** Si es true, el QR lleva `#p=<pairId>` y exige el PIN de 6 dígitos en el móvil. */
   requirePin?: boolean;
+  /**
+   * Si es true, la interfaz móvil en LAN se sirve sobre HTTPS local con certificado autofirmado
+   * (habilitando `window.isSecureContext` y micrófono en vivo `getUserMedia` dentro de la página)
+   * mientras el proceso Main del escritorio sigue hablando por HTTP loopback (`127.0.0.1`).
+   */
+  useHttps?: boolean;
   /** Lectura de cuota de Google (Antigravity) para exponerla al móvil emparejado. */
   readAntigravityQuota?: (force: boolean) => Promise<SunsamAntigravityQuota>;
   /** Servicio de voz TinyASR opcional (por defecto se crea uno local bajo demanda). */
@@ -291,10 +305,21 @@ export interface SunsamLocalRemoteEndpoints {
 }
 
 interface RunningState {
-  server: Server;
+  /** Listener principal en `0.0.0.0:<port>` (HTTP directo, o multiplexor TCP HTTP→HTTPS + TLS). */
+  publicServer: Server | NetServer;
+  /** Servidor HTTPS cuando `useHttps` está activo (recibe los sockets TLS del multiplexor). */
+  httpsServer?: HttpsServer;
+  /** Redirección 302 de `http://` a `https://` en el mismo puerto LAN cuando `useHttps` está activo. */
+  httpRedirectServer?: Server;
+  /** Servidor HTTP loopback (`127.0.0.1:<loopbackPort>`) para Electron Main cuando `useHttps` está activo. */
+  loopbackServer?: Server;
   relay: SunsamLocalRelayV2;
   voiceWsServer: WebSocketServer;
   port: number;
+  loopbackPort: number;
+  httpsEnabled: boolean;
+  certSans: string[];
+  activeSockets: Set<Socket>;
   secret: string;
   host: string;
 }
@@ -595,8 +620,23 @@ export function createSunsamLocalRemoteServer(options: SunsamLocalRemoteServerOp
     return true;
   }
 
-  async function listen(server: Server, firstPort: number): Promise<number> {
-    for (let port = firstPort; port < firstPort + PORT_ATTEMPTS; port += 1) {
+  async function listenOn(
+    server: Server | NetServer,
+    bindHost: string,
+    firstPort: number,
+    attempts = PORT_ATTEMPTS,
+  ): Promise<number> {
+    if (firstPort === 0) {
+      return await new Promise<number>((resolveListen, rejectListen) => {
+        server.once("error", rejectListen);
+        server.listen(0, bindHost, () => {
+          server.off("error", rejectListen);
+          const addr = server.address();
+          resolveListen(typeof addr === "object" && addr ? addr.port : 0);
+        });
+      });
+    }
+    for (let port = firstPort; port < firstPort + attempts; port += 1) {
       const ok = await new Promise<boolean>((resolveListen) => {
         const onError = () => {
           server.off("listening", onListening);
@@ -608,12 +648,12 @@ export function createSunsamLocalRemoteServer(options: SunsamLocalRemoteServerOp
         };
         server.once("error", onError);
         server.once("listening", onListening);
-        server.listen(port, "0.0.0.0");
+        server.listen(port, bindHost);
       });
       if (ok) return port;
     }
     throw new Error(
-      `No free port for Sunsam remote control (${firstPort}-${firstPort + PORT_ATTEMPTS - 1})`,
+      `No free port for Sunsam remote control (${firstPort}-${firstPort + attempts - 1})`,
     );
   }
 
@@ -648,7 +688,7 @@ export function createSunsamLocalRemoteServer(options: SunsamLocalRemoteServerOp
     });
     const voiceWsServer = new WebSocketServer({ noServer: true, maxPayload: 1024 * 1024 });
     const webRoot = resolve(options.webRoot);
-    const server = createServer((request, response) => {
+    const handleRequest = (request: IncomingMessage, response: ServerResponse) => {
       void handleSunsamHttp(request, response, secret)
         .then((handled) => (handled ? true : relay.handleHttp(request, response)))
         .then((handled) => (handled ? undefined : serveStatic(webRoot, request, response)))
@@ -657,27 +697,89 @@ export function createSunsamLocalRemoteServer(options: SunsamLocalRemoteServerOp
           if (!response.headersSent) response.writeHead(500);
           response.end();
         });
-    });
-    server.on("upgrade", (request, socket, head) => {
+    };
+    const handleUpgrade = (request: IncomingMessage, socket: Duplex, head: Buffer) => {
       if (handleVoiceUpgrade(voiceWsServer, request, socket, head)) return;
       if (!relay.handleUpgrade(request, socket, head)) socket.destroy();
-    });
-    server.on("close", () => {
-      relay.close();
-      voiceWsServer.close();
-    });
+    };
+
     const preferredPort =
       Number.isInteger(config.port) && (config.port ?? 0) > 0 && (config.port ?? 0) < 65536
         ? (config.port as number)
         : SUNSAM_REMOTE_DEFAULT_PORT;
-    const port = await listen(server, preferredPort);
     const addresses = listSunsamRemoteAddresses(
       networkInterfaces(),
       await detectDefaultRouteIpv4(),
     );
     const host = resolveSunsamRemoteHost(config, addresses);
-    options.logger.info(`[sunsam-remote] local remote control listening on 0.0.0.0:${port}`);
-    return { server, relay, voiceWsServer, port, secret, host };
+    const httpsEnabled = config.https ?? options.useHttps === true;
+    const activeSockets = new Set<Socket>();
+
+    if (!httpsEnabled) {
+      const server = createServer(handleRequest);
+      server.on("upgrade", handleUpgrade);
+      server.on("close", () => {
+        relay.close();
+        voiceWsServer.close();
+      });
+      const port = await listenOn(server, "0.0.0.0", preferredPort);
+      options.logger.info(`[sunsam-remote] local remote control listening on http://0.0.0.0:${port}`);
+      return {
+        publicServer: server,
+        relay,
+        voiceWsServer,
+        port,
+        loopbackPort: port,
+        httpsEnabled: false,
+        certSans: [],
+        activeSockets,
+        secret,
+        host,
+      };
+    }
+
+    // Modo HTTPS LAN: el móvil se conecta por TLS en 0.0.0.0:<port> (contexto seguro para micrófono en vivo)
+    // y el proceso Main del escritorio habla por HTTP loopback en 127.0.0.1:<loopbackPort>.
+    const tls = await ensureSunsamLocalTlsCert(options.configDir, [
+      host,
+      ...addresses.lan,
+      ...addresses.tailscale,
+    ]);
+    const dual = createSunsamDualTlsListeners({
+      tls,
+      fallbackHost: `${host}:${preferredPort}`,
+      defaultRoute: REMOTE_ROUTE,
+      onRequest: handleRequest,
+      onUpgrade: handleUpgrade,
+    });
+    const loopbackServer = createServer(handleRequest);
+    loopbackServer.on("upgrade", handleUpgrade);
+
+    const port = await listenOn(dual.tcpServer, "0.0.0.0", preferredPort);
+    const loopbackPort = await listenOn(loopbackServer, "127.0.0.1", 0);
+    dual.tcpServer.on("close", () => {
+      relay.close();
+      voiceWsServer.close();
+    });
+
+    options.logger.info(
+      `[sunsam-remote] local remote control listening on https://0.0.0.0:${port} (loopback http://127.0.0.1:${loopbackPort})`,
+    );
+    return {
+      publicServer: dual.tcpServer,
+      httpsServer: dual.httpsServer,
+      httpRedirectServer: dual.httpRedirectServer,
+      loopbackServer,
+      relay,
+      voiceWsServer,
+      port,
+      loopbackPort,
+      httpsEnabled: true,
+      certSans: tls.sans,
+      activeSockets: dual.activeSockets,
+      secret,
+      host,
+    };
   }
 
   async function ensureRunning(): Promise<RunningState> {
@@ -722,15 +824,25 @@ export function createSunsamLocalRemoteServer(options: SunsamLocalRemoteServerOp
       );
       const host = resolveSunsamRemoteHost(await readConfig(), addresses);
       state.host = host;
+      if (state.httpsEnabled && state.httpsServer && !state.certSans.includes(host)) {
+        const refreshed = await ensureSunsamLocalTlsCert(options.configDir, [
+          host,
+          ...addresses.lan,
+          ...addresses.tailscale,
+        ]);
+        state.httpsServer.setSecureContext({ key: refreshed.keyPem, cert: refreshed.certPem });
+        state.certSans = refreshed.sans;
+      }
       const hostPart = host.includes(":") && !host.startsWith("[") ? `[${host}]` : host;
-      const origin = `http://127.0.0.1:${state.port}`;
+      const origin = `http://127.0.0.1:${state.loopbackPort}`;
+      const protocol = state.httpsEnabled ? "https" : "http";
       const fragment = requirePin
         ? `#p=${encodeURIComponent(currentPairId)}`
         : `#k=${encodeURIComponent(state.secret)}`;
       return {
         origin,
-        relayWsUrl: `ws://127.0.0.1:${state.port}${WEB_REMOTE_CONTROL_RELAY_V2_WS_PATH}`,
-        remoteUrl: `http://${hostPart}:${state.port}${REMOTE_ROUTE}${fragment}`,
+        relayWsUrl: `ws://127.0.0.1:${state.loopbackPort}${WEB_REMOTE_CONTROL_RELAY_V2_WS_PATH}`,
+        remoteUrl: `${protocol}://${hostPart}:${state.port}${REMOTE_ROUTE}${fragment}`,
         login: { userId: SUNSAM_LOCAL_USER_ID, jwt: state.secret },
       };
     },
@@ -759,11 +871,23 @@ export function createSunsamLocalRemoteServer(options: SunsamLocalRemoteServerOp
         sharedVoiceService.dispose();
         sharedVoiceService = null;
       }
-      await new Promise<void>((resolveClose) => {
-        if (!current) return resolveClose();
-        current.server.close(() => resolveClose());
-        current.server.closeAllConnections?.();
-      });
+      if (!current) return;
+      for (const socket of current.activeSockets) socket.destroy();
+      const closeServer = (srv?: Server | HttpsServer | NetServer) =>
+        new Promise<void>((resolveClose) => {
+          if (!srv) return resolveClose();
+          if ("closeAllConnections" in srv && typeof srv.closeAllConnections === "function") {
+            srv.closeAllConnections();
+          }
+          if (!srv.listening) return resolveClose();
+          srv.close(() => resolveClose());
+        });
+      await Promise.all([
+        closeServer(current.publicServer),
+        closeServer(current.loopbackServer),
+      ]);
+      current.httpsServer?.close();
+      current.httpRedirectServer?.close();
     },
   };
 }

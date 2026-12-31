@@ -292,17 +292,6 @@ export function useComposerVoiceInput(options: {
           for (const listener of levelListenersRef.current) listener(peak);
         },
         onEnded: () => fail(attempt, "device_ended", { stage: "capture" }),
-        onAutoStop: () => {
-          if (attemptRef.current === attempt && !attempt.finishing) {
-            void finish(attempt);
-          }
-        },
-        onCancelled: () => {
-          if (attemptRef.current === attempt) {
-            void voiceInputService.cancel({ attemptId: attempt.id });
-            reset(attempt);
-          }
-        },
       });
       if (attemptRef.current !== attempt) {
         capture.abort();

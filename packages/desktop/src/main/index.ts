@@ -1034,6 +1034,7 @@ const sunsamLocalRemoteServer = createSunsamLocalRemoteServer({
   configDir: join(getZCodeDataRootDir(), "v2"),
   logger,
   requirePin: sunsamUsesLocalRemoteRelay,
+  useHttps: sunsamUsesLocalRemoteRelay,
   readAntigravityQuota: (force) => readSunsamAntigravityQuota(force),
 });
 registerSunsamRemoteIpcHandlers(sunsamLocalRemoteServer);
